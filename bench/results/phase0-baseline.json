@@ -1,0 +1,855 @@
+{
+  "schema": "phase0-baseline/1",
+  "createdAt": "2026-11-20T16:09:50.417Z",
+  "commit": {
+    "sha": "31577b5756fd97f6ceb999ecf55ec7e58ea9132a",
+    "branch": "release/0.4.0-beta.2"
+  },
+  "status": "complete-with-errors",
+  "knownIssues": [
+    "sample 9 (conv-50) had 2 om-search HTTP 500 {\"error\":\"fetch failed\"} rows; they are counted as errors in the aggregate.",
+    "a fresh sample 9 rerun (tag phase0-full-9b) had 0 question errors but 4 ingest failures (115/119 memories), so the complete-ingest original run was retained."
+  ],
+  "settings": {
+    "embedder": "nim",
+    "embeddingDim": 2048,
+    "search": {
+      "k": 5,
+      "budgetTokens": 800,
+      "threshold": 0.35
+    },
+    "locomo": {
+      "scope": "samples 0-9, all 10 conversations",
+      "chunkChars": 1000,
+      "readerMaxTokens": 4000,
+      "emptyFallbackMaxTokens": 8000,
+      "judgeMaxTokens": 4000,
+      "readerBase": "http://127.0.0.1:3425/v1",
+      "readerModel": "qwencloud-token-plan/deepseek-v4.1-flash-1017",
+      "judgeModel": "qwencloud-token-plan/deepseek-v4.1-flash-1017"
+    },
+    "evidenceRuler": {
+      "sample": "conv-26",
+      "chunkChars": 1200,
+      "conc": 4
+    },
+    "realtime": {
+      "canonical": "synthetic",
+      "durationSec": 20,
+      "rate": 20,
+      "workers": 16
+    }
+  },
+  "locomo": {
+    "status": "complete",
+    "questions": 1540,
+    "errors": 2,
+    "correct": 1070,
+    "accuracy": 0.6948051948051948,
+    "byCategory": {
+      "1": {
+        "label": "multi-hop",
+        "n": 282,
+        "correct": 118,
+        "accuracy": 0.41843971631205673
+      },
+      "2": {
+        "label": "temporal",
+        "n": 321,
+        "correct": 221,
+        "accuracy": 0.6884735202492211
+      },
+      "3": {
+        "label": "open-domain",
+        "n": 96,
+        "correct": 37,
+        "accuracy": 0.3854166666666667
+      },
+      "4": {
+        "label": "single-hop",
+        "n": 841,
+        "correct": 694,
+        "accuracy": 0.8252080856123662
+      }
+    },
+    "samples": [
+      {
+        "index": 0,
+        "tag": "phase0-full-0",
+        "status": "ok",
+        "sampleId": "conv-26",
+        "questions": 152,
+        "errors": 0,
+        "correct": 106,
+        "accuracy": 0.6973684210526315,
+        "byCategory": {
+          "1": {
+            "n": 32,
+            "correct": 12
+          },
+          "2": {
+            "n": 37,
+            "correct": 30
+          },
+          "3": {
+            "n": 13,
+            "correct": 6
+          },
+          "4": {
+            "n": 70,
+            "correct": 58
+          }
+        },
+        "ingest": [
+          {
+            "sampleId": "conv-26",
+            "sec": 23.41,
+            "memories": 85,
+            "failed": 0,
+            "sessions": 85
+          }
+        ],
+        "avgRetrievalMs": 570.1315789473684,
+        "avgRetrievedChars": 3097.6315789473683,
+        "llmInputTokens": 210438,
+        "llmOutputTokens": 65173,
+        "raw": "bench/results/om-phase0-full-0.json",
+        "summary": "bench/results/summary-phase0-full-0-om.json"
+      },
+      {
+        "index": 1,
+        "tag": "phase0-full-1",
+        "status": "ok",
+        "sampleId": "conv-30",
+        "questions": 81,
+        "errors": 0,
+        "correct": 63,
+        "accuracy": 0.7777777777777778,
+        "byCategory": {
+          "1": {
+            "n": 11,
+            "correct": 3
+          },
+          "2": {
+            "n": 26,
+            "correct": 22
+          },
+          "4": {
+            "n": 44,
+            "correct": 38
+          }
+        },
+        "ingest": [
+          {
+            "sampleId": "conv-30",
+            "sec": 15.345,
+            "memories": 64,
+            "failed": 0,
+            "sessions": 64
+          }
+        ],
+        "avgRetrievalMs": 783.1358024691358,
+        "avgRetrievedChars": 3107.2716049382716,
+        "llmInputTokens": 115231,
+        "llmOutputTokens": 37347,
+        "raw": "bench/results/om-phase0-full-1.json",
+        "summary": "bench/results/summary-phase0-full-1-om.json"
+      },
+      {
+        "index": 2,
+        "tag": "phase0-full-2",
+        "status": "ok",
+        "sampleId": "conv-41",
+        "questions": 152,
+        "errors": 0,
+        "correct": 108,
+        "accuracy": 0.7105263157894737,
+        "byCategory": {
+          "1": {
+            "n": 31,
+            "correct": 8
+          },
+          "2": {
+            "n": 27,
+            "correct": 23
+          },
+          "3": {
+            "n": 8,
+            "correct": 4
+          },
+          "4": {
+            "n": 86,
+            "correct": 73
+          }
+        },
+        "ingest": [
+          {
+            "sampleId": "conv-41",
+            "sec": 46.174,
+            "memories": 129,
+            "failed": 0,
+            "sessions": 129
+          }
+        ],
+        "avgRetrievalMs": 846.8486842105264,
+        "avgRetrievedChars": 3099.809210526316,
+        "llmInputTokens": 208589,
+        "llmOutputTokens": 68071,
+        "raw": "bench/results/om-phase0-full-2.json",
+        "summary": "bench/results/summary-phase0-full-2-om.json"
+      },
+      {
+        "index": 3,
+        "tag": "phase0-full-3",
+        "status": "ok",
+        "sampleId": "conv-42",
+        "questions": 199,
+        "errors": 0,
+        "correct": 139,
+        "accuracy": 0.6984924623115578,
+        "byCategory": {
+          "1": {
+            "n": 37,
+            "correct": 14
+          },
+          "2": {
+            "n": 40,
+            "correct": 30
+          },
+          "3": {
+            "n": 11,
+            "correct": 2
+          },
+          "4": {
+            "n": 111,
+            "correct": 93
+          }
+        },
+        "ingest": [
+          {
+            "sampleId": "conv-42",
+            "sec": 22.692,
+            "memories": 109,
+            "failed": 0,
+            "sessions": 109
+          }
+        ],
+        "avgRetrievalMs": 668.0301507537688,
+        "avgRetrievedChars": 3111.1507537688444,
+        "llmInputTokens": 283833,
+        "llmOutputTokens": 89367,
+        "raw": "bench/results/om-phase0-full-3.json",
+        "summary": "bench/results/summary-phase0-full-3-om.json"
+      },
+      {
+        "index": 4,
+        "tag": "phase0-full-4",
+        "status": "ok",
+        "sampleId": "conv-43",
+        "questions": 178,
+        "errors": 0,
+        "correct": 116,
+        "accuracy": 0.651685393258427,
+        "byCategory": {
+          "1": {
+            "n": 31,
+            "correct": 13
+          },
+          "2": {
+            "n": 26,
+            "correct": 15
+          },
+          "3": {
+            "n": 14,
+            "correct": 1
+          },
+          "4": {
+            "n": 107,
+            "correct": 87
+          }
+        },
+        "ingest": [
+          {
+            "sampleId": "conv-43",
+            "sec": 28.345,
+            "memories": 124,
+            "failed": 0,
+            "sessions": 124
+          }
+        ],
+        "avgRetrievalMs": 525.6404494382023,
+        "avgRetrievedChars": 3098.88202247191,
+        "llmInputTokens": 246078,
+        "llmOutputTokens": 91460,
+        "raw": "bench/results/om-phase0-full-4.json",
+        "summary": "bench/results/summary-phase0-full-4-om.json"
+      },
+      {
+        "index": 5,
+        "tag": "phase0-full-5",
+        "status": "ok",
+        "sampleId": "conv-44",
+        "questions": 123,
+        "errors": 0,
+        "correct": 84,
+        "accuracy": 0.6829268292682927,
+        "byCategory": {
+          "1": {
+            "n": 30,
+            "correct": 16
+          },
+          "2": {
+            "n": 24,
+            "correct": 9
+          },
+          "3": {
+            "n": 7,
+            "correct": 1
+          },
+          "4": {
+            "n": 62,
+            "correct": 58
+          }
+        },
+        "ingest": [
+          {
+            "sampleId": "conv-44",
+            "sec": 54.258,
+            "memories": 116,
+            "failed": 1,
+            "sessions": 117
+          }
+        ],
+        "avgRetrievalMs": 555.650406504065,
+        "avgRetrievedChars": 3105.8130081300815,
+        "llmInputTokens": 172401,
+        "llmOutputTokens": 55632,
+        "raw": "bench/results/om-phase0-full-5.json",
+        "summary": "bench/results/summary-phase0-full-5-om.json"
+      },
+      {
+        "index": 6,
+        "tag": "phase0-full-6",
+        "status": "ok",
+        "sampleId": "conv-47",
+        "questions": 150,
+        "errors": 0,
+        "correct": 102,
+        "accuracy": 0.68,
+        "byCategory": {
+          "1": {
+            "n": 20,
+            "correct": 4
+          },
+          "2": {
+            "n": 34,
+            "correct": 21
+          },
+          "3": {
+            "n": 13,
+            "correct": 6
+          },
+          "4": {
+            "n": 83,
+            "correct": 71
+          }
+        },
+        "ingest": [
+          {
+            "sampleId": "conv-47",
+            "sec": 30.126,
+            "memories": 123,
+            "failed": 0,
+            "sessions": 123
+          }
+        ],
+        "avgRetrievalMs": 561.3266666666667,
+        "avgRetrievedChars": 3108.0733333333333,
+        "llmInputTokens": 210239,
+        "llmOutputTokens": 61798,
+        "raw": "bench/results/om-phase0-full-6.json",
+        "summary": "bench/results/summary-phase0-full-6-om.json"
+      },
+      {
+        "index": 7,
+        "tag": "phase0-full-7",
+        "status": "ok",
+        "sampleId": "conv-48",
+        "questions": 191,
+        "errors": 0,
+        "correct": 139,
+        "accuracy": 0.7277486910994765,
+        "byCategory": {
+          "1": {
+            "n": 21,
+            "correct": 9
+          },
+          "2": {
+            "n": 42,
+            "correct": 32
+          },
+          "3": {
+            "n": 10,
+            "correct": 3
+          },
+          "4": {
+            "n": 118,
+            "correct": 95
+          }
+        },
+        "ingest": [
+          {
+            "sampleId": "conv-48",
+            "sec": 22.415,
+            "memories": 114,
+            "failed": 0,
+            "sessions": 114
+          }
+        ],
+        "avgRetrievalMs": 555.3507853403141,
+        "avgRetrievedChars": 3110.1623036649216,
+        "llmInputTokens": 274124,
+        "llmOutputTokens": 84856,
+        "raw": "bench/results/om-phase0-full-7.json",
+        "summary": "bench/results/summary-phase0-full-7-om.json"
+      },
+      {
+        "index": 8,
+        "tag": "phase0-full-8",
+        "status": "ok",
+        "sampleId": "conv-49",
+        "questions": 156,
+        "errors": 0,
+        "correct": 102,
+        "accuracy": 0.6538461538461539,
+        "byCategory": {
+          "1": {
+            "n": 37,
+            "correct": 22
+          },
+          "2": {
+            "n": 33,
+            "correct": 19
+          },
+          "3": {
+            "n": 13,
+            "correct": 9
+          },
+          "4": {
+            "n": 73,
+            "correct": 52
+          }
+        },
+        "ingest": [
+          {
+            "sampleId": "conv-49",
+            "sec": 20.823,
+            "memories": 93,
+            "failed": 0,
+            "sessions": 93
+          }
+        ],
+        "avgRetrievalMs": 542.1282051282051,
+        "avgRetrievedChars": 3098.8846153846152,
+        "llmInputTokens": 222138,
+        "llmOutputTokens": 71979,
+        "raw": "bench/results/om-phase0-full-8.json",
+        "summary": "bench/results/summary-phase0-full-8-om.json"
+      },
+      {
+        "index": 9,
+        "tag": "phase0-full-9",
+        "status": "ok",
+        "sampleId": "conv-50",
+        "questions": 158,
+        "errors": 2,
+        "correct": 111,
+        "accuracy": 0.7025316455696202,
+        "byCategory": {
+          "1": {
+            "n": 32,
+            "correct": 17
+          },
+          "2": {
+            "n": 32,
+            "correct": 20
+          },
+          "3": {
+            "n": 7,
+            "correct": 5
+          },
+          "4": {
+            "n": 87,
+            "correct": 69
+          }
+        },
+        "ingest": [
+          {
+            "sampleId": "conv-50",
+            "sec": 23.718,
+            "memories": 119,
+            "failed": 0,
+            "sessions": 119
+          }
+        ],
+        "avgRetrievalMs": 914.3860759493671,
+        "avgRetrievedChars": 3066.5569620253164,
+        "llmInputTokens": 216505,
+        "llmOutputTokens": 79894,
+        "raw": "bench/results/om-phase0-full-9.json",
+        "summary": "bench/results/summary-phase0-full-9-om.json"
+      }
+    ],
+    "rawPattern": "bench/results/om-phase0-full-<i>.json"
+  },
+  "evidenceRuler": {
+    "tag": "phase0-evhit",
+    "sample": "conv-26",
+    "k": 5,
+    "budget": 800,
+    "threshold": 0.35,
+    "chunkChars": 1200,
+    "health": {
+      "embedding": "nim",
+      "dim": 2048,
+      "version": "0.4.0-beta.4"
+    },
+    "ingest": {
+      "sessions": 70,
+      "stored": 70,
+      "refused": [],
+      "sec": 14.016
+    },
+    "aggregate": {
+      "n": 152,
+      "evAll": 95,
+      "evAny": 112,
+      "evAllRate": 0.625,
+      "evAnyRate": 0.7368421052631579,
+      "evParts": 117,
+      "evTotal": 202,
+      "evPartsRate": 0.5792079207920792,
+      "str": 30,
+      "strRate": 0.19736842105263158,
+      "blocks": 550,
+      "avgBlocks": 3.6184210526315788,
+      "ms": 53056,
+      "avgMs": 349.05263157894734
+    },
+    "byCategory": {
+      "1": {
+        "label": "multi-hop",
+        "n": 32,
+        "evAll": 2,
+        "evAny": 16,
+        "evAllRate": 0.0625,
+        "evAnyRate": 0.5,
+        "str": 3,
+        "strRate": 0.09375,
+        "evParts": 18,
+        "evTotal": 74,
+        "blocks": 121,
+        "avgBlocks": 3.78125
+      },
+      "2": {
+        "label": "temporal",
+        "n": 37,
+        "evAll": 32,
+        "evAny": 32,
+        "evAllRate": 0.8648648648648649,
+        "evAnyRate": 0.8648648648648649,
+        "str": 3,
+        "strRate": 0.08108108108108109,
+        "evParts": 32,
+        "evTotal": 37,
+        "blocks": 132,
+        "avgBlocks": 3.5675675675675675
+      },
+      "3": {
+        "label": "open-domain",
+        "n": 13,
+        "evAll": 3,
+        "evAny": 6,
+        "evAllRate": 0.23076923076923078,
+        "evAnyRate": 0.46153846153846156,
+        "str": 0,
+        "strRate": 0,
+        "evParts": 8,
+        "evTotal": 20,
+        "blocks": 50,
+        "avgBlocks": 3.8461538461538463
+      },
+      "4": {
+        "label": "single-hop",
+        "n": 70,
+        "evAll": 58,
+        "evAny": 58,
+        "evAllRate": 0.8285714285714286,
+        "evAnyRate": 0.8285714285714286,
+        "str": 24,
+        "strRate": 0.34285714285714286,
+        "evParts": 59,
+        "evTotal": 71,
+        "blocks": 247,
+        "avgBlocks": 3.5285714285714285
+      }
+    },
+    "raw": "bench/results/evhit-phase0-evhit.json"
+  },
+  "realtime": {
+    "canonical": "synthetic",
+    "config": {
+      "durationMs": 20001,
+      "rate": 20,
+      "workers": 16,
+      "facts": 400,
+      "queries": 300,
+      "projects": 4,
+      "seed": 7,
+      "k": 5,
+      "budget": 800,
+      "threshold": 0.35,
+      "syncEveryS": 5,
+      "embedder": "synthetic"
+    },
+    "summary": {
+      "durationMs": 20001,
+      "issued": 400,
+      "completed": 403,
+      "dropped": 0,
+      "throughput": 20.149,
+      "errors": 0,
+      "errorRate": 0,
+      "stallMs": 82,
+      "ops": {
+        "search": {
+          "count": 180,
+          "errors": 0,
+          "p50": 27,
+          "p95": 37,
+          "p99": 41,
+          "max": 43
+        },
+        "write": {
+          "count": 120,
+          "errors": 0,
+          "p50": 4,
+          "p95": 13,
+          "p99": 16,
+          "max": 17
+        },
+        "list": {
+          "count": 40,
+          "errors": 0,
+          "p50": 1,
+          "p95": 2,
+          "p99": 3,
+          "max": 3
+        },
+        "brief": {
+          "count": 40,
+          "errors": 0,
+          "p50": 1,
+          "p95": 1,
+          "p99": 14,
+          "max": 14
+        },
+        "knowledge": {
+          "count": 20,
+          "errors": 0,
+          "p50": 1,
+          "p95": 1,
+          "p99": 6,
+          "max": 6
+        },
+        "sync": {
+          "count": 3,
+          "errors": 0,
+          "p50": 15,
+          "p95": 16,
+          "p99": 16,
+          "max": 16
+        }
+      },
+      "quality": {
+        "searches": 180,
+        "empty": 2,
+        "recall1": 0.9,
+        "recall5": 0.9889,
+        "mrr": 0.9361,
+        "tokensMean": 160,
+        "truncatedResults": 138,
+        "budgetOverBudget": 0,
+        "byMode": {
+          "bare": {
+            "searches": 42,
+            "recall1": 1,
+            "recall5": 1,
+            "mrr": 1,
+            "empty": 0,
+            "markerFree": 0
+          },
+          "cjk": {
+            "searches": 44,
+            "recall1": 1,
+            "recall5": 1,
+            "mrr": 1,
+            "empty": 0,
+            "markerFree": 0
+          },
+          "noisy": {
+            "searches": 39,
+            "recall1": 1,
+            "recall5": 1,
+            "mrr": 1,
+            "empty": 0,
+            "markerFree": 0
+          },
+          "semantic": {
+            "searches": 55,
+            "recall1": 0.6727,
+            "recall5": 0.9636,
+            "mrr": 0.7909,
+            "empty": 2,
+            "markerFree": 0
+          }
+        }
+      },
+      "db": {
+        "bytesBefore": 13921936,
+        "bytesAfter": 16326288,
+        "rows": 553,
+        "rowsPerWrite": 4.61
+      },
+      "sync": {
+        "runs": 3,
+        "error": null,
+        "p50": 15,
+        "max": 16
+      }
+    },
+    "verdict": {
+      "ok": true,
+      "gates": [
+        {
+          "name": "errors",
+          "ok": true
+        },
+        {
+          "name": "dropped",
+          "ok": true
+        },
+        {
+          "name": "search p95 <= 250ms",
+          "ok": true
+        },
+        {
+          "name": "recall@5 bare >= 0.98",
+          "ok": true
+        },
+        {
+          "name": "recall@5 cjk >= 0.6",
+          "ok": true
+        },
+        {
+          "name": "recall@5 noisy >= 0.85",
+          "ok": true
+        },
+        {
+          "name": "recall@5 semantic >= 0.75",
+          "ok": true
+        },
+        {
+          "name": "semantic mode exercised",
+          "ok": true
+        },
+        {
+          "name": "semantic mode needs a vector path",
+          "ok": true
+        },
+        {
+          "name": "budget not overrun",
+          "ok": true
+        },
+        {
+          "name": "no sync errors",
+          "ok": true
+        }
+      ]
+    },
+    "raw": "bench/results/realtime-phase0-synthetic.json"
+  },
+  "hashNote": {
+    "raw": "bench/results/realtime-phase0.json",
+    "expectedFail": true,
+    "verdict": {
+      "ok": false,
+      "gates": [
+        {
+          "name": "errors",
+          "ok": true
+        },
+        {
+          "name": "dropped",
+          "ok": true
+        },
+        {
+          "name": "search p95 <= 250ms",
+          "ok": true
+        },
+        {
+          "name": "recall@5 bare >= 0.98",
+          "ok": true
+        },
+        {
+          "name": "recall@5 cjk >= 0.6",
+          "ok": true
+        },
+        {
+          "name": "recall@5 noisy >= 0.85",
+          "ok": true
+        },
+        {
+          "name": "recall@5 semantic >= 0.75",
+          "ok": true
+        },
+        {
+          "name": "semantic mode exercised",
+          "ok": true
+        },
+        {
+          "name": "semantic mode needs a vector path",
+          "ok": false
+        },
+        {
+          "name": "budget not overrun",
+          "ok": true
+        },
+        {
+          "name": "no sync errors",
+          "ok": true
+        }
+      ]
+    },
+    "failingGates": [
+      "semantic mode needs a vector path"
+    ],
+    "reason": "hash embedder zeroes weights.vector, so the vector-path gate is intentionally unsatisfied",
+    "summary": {
+      "throughput": 60.1813,
+      "errors": 0,
+      "dropped": 0,
+      "searchP50": 9,
+      "searchP95": 16,
+      "recall5": 0.9549
+    }
+  },
+  "commands": [
+    "node bench/tmp/start-phase0-daemon.mjs --tag phase0-full --port 7412",
+    "node bench/evhit.mjs --tag phase0-evhit --sample conv-26 --k 5 --budget 800 --threshold 0.35 --conc 4 --chunk 1200",
+    "node scripts/realtime-bench.mjs --duration 60 --rate 60 --assert --out bench/results/realtime-phase0.json",
+    "node scripts/realtime-bench.mjs --duration 20 --rate 20 --embedder synthetic --assert --out bench/results/realtime-phase0-synthetic.json",
+    "for i in 0 1 2 3 4 5 6 7 8 9; do timeout 900 env OM_BASE=http://127.0.0.1:7412 AI_MEMORY_HOME=C:/memory/bench/tmp/phase0-full/home BENCH_BASE=http://127.0.0.1:3425/v1 BENCH_KEY=magpie BENCH_MODEL=qwencloud-token-plan/deepseek-v4.1-flash-1017 node bench/run-locomo.mjs --systems om --samples $i --tag phase0-full-$i; done",
+    "node bench/tmp/assemble-phase0-baseline.mjs"
+  ]
+}
