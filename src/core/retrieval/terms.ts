@@ -68,7 +68,19 @@ const CJK_STOP_TAIL = new Set(["的", "了", "着", "过", "吗", "呢", "吧", 
 const LATIN_STOPWORDS = new Set([
   "the", "a", "an", "and", "or", "of", "to", "in", "on", "at", "is", "are", "was",
   "were", "be", "been", "it", "its", "as", "by", "for", "with", "that", "this",
-  "from", "but", "not", "do", "does", "did", "we", "you", "they", "i"
+  "from", "but", "not", "do", "does", "did", "we", "you", "they", "i",
+  // Interrogatives and auxiliaries. A question is mostly grammar, and every one of
+  // these terms used to sit in the denominator of `coverage` and `bm25Score`: "how
+  // long are staging logs retained" asked five words, so a row holding the three
+  // that carry evidence (staging, logs, retained) covered 0.6 and the 0.75 floor
+  // refused it. Measured on the evidence ruler: four of twelve questions returned
+  // nothing at all for exactly this reason. Dropped on both sides, so the index's
+  // subset invariant (`indexTerms ⊆ queryTerms`) holds; old postings for these
+  // words are simply never asked for again.
+  "what", "when", "where", "which", "who", "whom", "whose", "why", "how",
+  "can", "could", "would", "should", "will", "shall", "may", "might", "must",
+  "if", "then", "than", "there", "here", "these", "those", "my", "our", "your",
+  "their", "them", "he", "she", "him", "her", "us", "me", "also", "just", "only"
 ]);
 
 /**

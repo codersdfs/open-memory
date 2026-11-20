@@ -1,5 +1,5 @@
 import { randomUUID } from "crypto";
-import type { KnowledgeEdge, Memory, MemoryEvent, MemoryEventKind, MemoryInput, WriteEventMeta } from "../types.js";
+import type { FeedbackCounts, FeedbackRecord, KnowledgeEdge, Memory, MemoryEvent, MemoryEventKind, MemoryInput, WriteEventMeta } from "../types.js";
 import type { KnowledgeCapability, ProjectSummary, VectorStore } from "./interface.js";
 import { DF_CAP_RATIO, LEXICAL_RAREST_K, LEXICAL_TOKEN_LIMIT, MIN_ROWS_FOR_DF_CAP } from "./interface.js";
 import { cosineSimilarity } from "../embedding/provider.js";
@@ -910,6 +910,45 @@ export class InMemoryVectorStore implements VectorStore {
       n++;
     }
     return n;
+  }
+
+  /** Explicit usefulness feedback (improvement 3). Mirror of the SQL vote. */
+  private feedback = new Map<string, FeedbackCounts>();
+
+  async recordFeedback(id: string, verdict: "useful" | "unhelpful"): Promise<FeedbackRecord | null> {
+    const m = this.map.get(id);
+    if (!m || m.isDeleted !== 0) return null;
+    const now = Date.now();
+    m.strength = Math.max(0, Math.min(0.95, m.strength + (verdict === "useful" ? 0.03 : -0.05)));
+    m.useCount = (m.useCount ?? 0) + 1;
+    m.lastUsedAt = now;
+    m.updatedAt = now;
+    const held = this.feedback.get(id) ?? { useful: 0, unhelpful: 0 };
+    held[verdict] += 1;
+    this.feedback.set(id, held);
+    return { memoryId: id, verdict, at: now, strength: m.strength, useCount: m.useCount };
+  }
+
+  async feedbackCounts(ids: string[]): Promise<Map<string, FeedbackCounts>> {
+    const out = new Map<string, FeedbackCounts>();
+    for (const id of new Set(ids)) {
+      const held = this.feedback.get(id);
+      if (held) out.set(id, { ...held });
+    }
+    return out;
+  }
+
+  async feedbackVotedIds(): Promise<Set<string>> {
+    return new Set(this.feedback.keys());
+  }
+
+  async feedbackTotals(): Promise<FeedbackCounts> {
+    const out: FeedbackCounts = { useful: 0, unhelpful: 0 };
+    for (const held of this.feedback.values()) {
+      out.useful += held.useful;
+      out.unhelpful += held.unhelpful;
+    }
+    return out;
   }
 
   async prune(opts: { olderThanMs: number; maxImportance: number; type?: string; kind?: string }): Promise<number> {

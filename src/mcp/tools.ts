@@ -132,6 +132,19 @@ export const MEMORY_TOOLS: McpTool[] = [
     }
   },
   {
+    name: "memory_feedback",
+    description:
+      "Say whether a memory a search returned actually helped. `useful` is the only explicit positive signal the store has; `unhelpful` stops a row that keeps appearing from being promoted on retrieval count alone. Use it after acting on a search result, not for every hit.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        id: { type: "string" },
+        verdict: { type: "string", enum: ["useful", "unhelpful"] }
+      },
+      required: ["id", "verdict"]
+    }
+  },
+  {
     name: "memory_forget",
     description:
       "Soft-delete a memory (it is kept and can be restored). Use for facts that are wrong or obsolete rather than for tidying.",
@@ -453,6 +466,21 @@ export async function callTool(ctx: ToolContext, name: string, args: Record<stri
         const memory = await ctx.service.getActive(id);
         if (!memory) return { text: `no memory ${id}`, structured: null, isError: true };
         return { text: `[${memory.id}] (${memory.type}/${memory.namespace})\n${memory.text}`, structured: stripEmbedding(memory) };
+      }
+
+      case "memory_feedback": {
+        const id = String(args.id ?? "").trim();
+        const verdict = args.verdict === "useful" || args.verdict === "unhelpful" ? args.verdict : null;
+        if (!id || !verdict) return { text: "memory_feedback: id and verdict (useful|unhelpful) are required", structured: null, isError: true };
+        try {
+          const record = await ctx.service.feedback(id, verdict);
+          return {
+            text: `recorded ${verdict} for ${record.memoryId} (strength ${record.strength.toFixed(2)}, uses ${record.useCount})`,
+            structured: record
+          };
+        } catch (e) {
+          return { text: e instanceof Error ? e.message : "feedback failed", structured: null, isError: true };
+        }
       }
 
       case "memory_forget": {

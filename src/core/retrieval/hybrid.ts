@@ -12,12 +12,18 @@ import type {
 } from "../types.js";
 import { bm25Score, tokenize, type Bm25CorpusStats } from "./bm25.js";
 import { coverage, coverageWeighted, indexTerms, queryTerms } from "./terms.js";
-import { deriveFacets, facetTagsOf } from "../write/facets.js";
+import { deriveQueryFacets, facetTagsOf } from "../write/facets.js";
 import { assembleFragment } from "./assemble.js";
 import { MERGE_MARKER } from "../write/text.js";
 import { mmr } from "./mmr.js";
 import { budgetEnforce, countTokens } from "./tokens.js";
 import { allPartitions, LEGACY_NAMESPACE } from "../scope.js";
+import {
+  DEMOTED_RECALL_PENALTY,
+  RULE_RECALL_BOOST,
+  isCuratedDemoted,
+  isRule
+} from "../lifecycle/promotion.js";
 
 /**
  * Minimum cosine to count as a vector signal. With MEMORY_VECTOR_WEIGHT=0 the
@@ -159,6 +165,8 @@ interface SearchOneResult {
   kept: Scored[];
   rejected: RejectedCandidate[];
   threshold: number;
+  /** Pre-gate pool size, for the opt-in stage split (improvement 1). */
+  candidates: number;
 }
 
 export class HybridRetriever {
@@ -306,7 +314,11 @@ export class HybridRetriever {
     // Like the vector arm, skipped in the PRF second pass: `lexicalOnly` exists to
     // widen the lexical reach at posting-list cost, and a third query per pass
     // would price the expansion at more than ADR-0028 already measured it losing.
-    const queryFacets = this.linksEnabled ? deriveFacets(opts.query) : [];
+    // Improvement 2: the query side derives from a *wider* vocabulary than the write
+    // side (`deriveQueryFacets` adds quoted and capitalized phrases). The index stays
+    // strict — a write never mints an entity from prose — while a question that names
+    // "Memory Service" can still reach the row tagged `entity:memoryservice`.
+    const queryFacets = this.linksEnabled ? deriveQueryFacets(opts.query) : [];
     const facetHits =
       this.linksEnabled && !hints?.lexicalOnly && queryFacets.length > 0 && typeof this.store.facetCandidates === "function"
         ? await this.store.facetCandidates({
@@ -402,6 +414,14 @@ export class HybridRetriever {
       const strengthScore = memory.strength;
       const w = this.weights;
       const pinBoost = memory.pin ? 0.3 : 0;
+      // Rules promotion (lifecycle/promotion.ts): evidence of use is an ordering
+      // signal, never an admission one. A promoted rule still has to hold the
+      // query's words or clear the vector floor above; what the boost changes is
+      // who wins among rows that already matched. The penalty is the other half
+      // of the same idea: a row the write gates judged low-value should not
+      // outrank real knowledge merely because it is newer and reinforced.
+      const ruleBoost = isRule(memory) ? RULE_RECALL_BOOST : 0;
+      const junkPenalty = isCuratedDemoted(memory) ? DEMOTED_RECALL_PENALTY : 0;
       const entityScore =
         queryFacetSet.size === 0
           ? 0
@@ -416,7 +436,9 @@ export class HybridRetriever {
         // turns it up (P4, ADR-0046).
         entity: w.entity * entityScore
       };
-      const score = weighted.vector + weighted.bm25 + weighted.recency + weighted.strength + weighted.entity + pinBoost;
+      const score =
+        weighted.vector + weighted.bm25 + weighted.recency + weighted.strength + weighted.entity +
+        pinBoost + ruleBoost - junkPenalty;
       return {
         memory,
         vectorScore,
@@ -433,6 +455,8 @@ export class HybridRetriever {
           strength: strengthScore,
           entity: entityScore,
           pinBoost,
+          ruleBoost,
+          junkPenalty,
           weighted,
           final: score
         }
@@ -530,7 +554,10 @@ export class HybridRetriever {
       // used rather than a recomputation of it.
       else rejected.push({ scored: s, relevance: relevanceOf(s) });
     }
-    return { kept, rejected, threshold };
+    // `candidates` is the pre-gate pool for this partition. It is what makes the
+    // benchmark's loss splittable into "never a candidate" (the query/arms) versus
+    // "candidate the gate dropped" (the floor) — the two need different fixes.
+    return { kept, rejected, threshold, candidates: scored.length };
   }
 
   /**
@@ -592,6 +619,16 @@ export class HybridRetriever {
     const added = await this.expand(scored, opts, uniquePartitions, queryEmbedding);
     if (added > 0) scored.sort(order);
 
+    // Improvement 1 (stage instrumentation): an opt-in trace of where rows were lost.
+    // The bench could already measure "gold in the returned context"; it could not
+    // say whether the row was never reached or reached and cut. These numbers are
+    // that split, and they ride `explain` so the happy path pays nothing.
+    const stageCounts = () => ({
+      candidates: perPartition.reduce((n, p) => n + p.candidates, 0),
+      relevant: perPartition.reduce((n, p) => n + p.kept.length + p.rejected.length, 0),
+      passedGate: scored.length
+    });
+
     if (scored.length === 0) {
       // ADR-0037: an empty result explains itself. This one return covers both
       // shapes of "empty": nothing was even a candidate, and everything that was a
@@ -604,6 +641,7 @@ export class HybridRetriever {
         summary: null,
         agent: opts.agent,
         scopes: uniquePartitions,
+        ...(opts.explain ? { stages: { ...stageCounts(), afterMmr: 0, afterBudget: 0, returned: 0 } } : {}),
         diagnostics: await this.explainEmpty(opts, uniquePartitions, perPartition)
       };
     }
@@ -759,6 +797,9 @@ export class HybridRetriever {
       summary: withBudget.summary,
       agent: opts.agent,
       scopes: uniquePartitions,
+      ...(opts.explain
+        ? { stages: { ...stageCounts(), afterMmr: diversified.length, afterBudget: withBudget.kept.length, returned: memories.length } }
+        : {}),
       // ADR-0037: the gate let rows through but nothing reached the caller — the
       // budget or `k` emptied the answer, not the relevance test. That is still an
       // empty result a caller cannot explain, so it gets the same explanation, and

@@ -51,7 +51,7 @@ const db = path.join(tmp, "memory.db");
  * the comment on the tests that use it for why a spawned child cannot reach a
  * listener held by the vitest worker on this machine.
  */
-async function fakeDaemon(opts?: { triageStatus?: number }): Promise<{
+async function fakeDaemon(opts?: { triageStatus?: number; dbPath?: string | null }): Promise<{
   url: string;
   requests: { path: string; body: unknown }[];
   close: () => Promise<void>;
@@ -64,7 +64,9 @@ async function fakeDaemon(opts?: { triageStatus?: number }): Promise<{
       requests.push({ path: req.url ?? "", body: body ? JSON.parse(body) : {} });
       if (req.url === "/health") {
         res.writeHead(200, { "content-type": "application/json" });
-        res.end(JSON.stringify({ ok: true, embedding: "hash", dim: 16, version: await appVersion() }));
+        // `dbPath` is what the CLI compares `--db` against: a daemon serves one store, and the
+        // caller naming another must not be answered by it.
+        res.end(JSON.stringify({ ok: true, embedding: "hash", dim: 16, version: await appVersion(), dbPath: opts?.dbPath ?? null }));
         return;
       }
       if (req.url === "/triage" && req.method === "POST") {
@@ -271,6 +273,29 @@ describe("ai-memory CLI", () => {
     expect(again.stdout).toContain("would archive 0");
   });
 
+  it("feedback records one explicit vote and refuses an ambiguous or missing one", () => {
+    const seeded = run(["save", "the deploy runs from the release branch", "--json"], db);
+    expect(seeded.code).toBe(0);
+    const { id } = JSON.parse(seeded.stdout) as { id: string };
+
+    const useful = run(["feedback", id, "--useful"], db);
+    expect(useful.code).toBe(0);
+    expect(useful.stdout).toContain("recorded useful");
+    expect(useful.stdout).toContain("uses");
+
+    // A vote is a label, so exactly one flag: both or neither is a usage error, not
+    // a silent tie-break.
+    expect(run(["feedback", id], db).code).toBe(2);
+    expect(run(["feedback", id, "--useful", "--unhelpful"], db).code).toBe(2);
+
+    const json = JSON.parse(run(["feedback", id, "--unhelpful", "--json"], db).stdout) as {
+      verdict: string;
+      memoryId: string;
+    };
+    expect(json.verdict).toBe("unhelpful");
+    expect(json.memoryId).toBe(id);
+  });
+
   it("triage --json keeps stdout machine-readable and carries the in-process caveat on stderr", () => {
     const seeded = run(["save", "| json | table | row |", "--json"], db, { MEMORY_CURATE: "off" });
     const { id } = JSON.parse(seeded.stdout) as { id: string };
@@ -286,6 +311,47 @@ describe("ai-memory CLI", () => {
     expect(run(["get", id], db).stdout).toContain("status: archived");
   });
 
+  it("--db is honoured instead of being routed to the daemon, which would answer for another store", async () => {
+    // A daemon serves one store, so a call naming `--db` through it writes the wrong file.
+    // Before this fix `save --db $TMP/probe.db` answered "saved …" and put the row in
+    // the daemon's own store; the seed-isolation test exists because fixture rows
+    // reached the real database exactly this way.
+    // The daemon serves some other file; --db names this one.
+    const { url, requests, close } = await fakeDaemon({ dbPath: path.join(os.tmpdir(), "some-other-store.db") });
+    const dir = mkdtempSync(path.join(os.tmpdir(), "ai-memory-db-flag-"));
+    const target = path.join(dir, "named.db");
+    const prevServer = process.env.AI_MEMORY_SERVER;
+    process.env.AI_MEMORY_SERVER = url;
+    try {
+      const code = await main(["save", "a row for the named file", "--db", target]);
+      expect(code).toBe(0);
+      // Not one request: the command never asked the daemon about this write.
+      expect(requests.map((r) => r.path)).not.toContain("/memories");
+
+      // The row is in the file that was named. Read through the store rather than
+      // node:sqlite: the partition a save lands in depends on the resolved agent, and
+      // this test is about which file got the write, not which layer.
+      const { SqliteVectorStore } = await import("../src/core/store/sqlite.js");
+      const store = new SqliteVectorStore(target);
+      await store.init();
+      try {
+        const namespaces = await store.distinctNamespaces();
+        const found: string[] = [];
+        for (const ns of namespaces) {
+          const page = await store.list({ namespace: ns, limit: 100 });
+          found.push(...page.memories.map((m: { text: string }) => m.text));
+        }
+        expect(found).toContain("a row for the named file");
+      } finally {
+        await store.close();
+      }
+    } finally {
+      if (prevServer === undefined) delete process.env.AI_MEMORY_SERVER;
+      else process.env.AI_MEMORY_SERVER = prevServer;
+      await close();
+      rmSync(dir, { recursive: true, force: true, maxRetries: 3, retryDelay: 50 });
+    }
+  });
   it("triage writes through the daemon when one answers, so no restart caveat is needed", async () => {
     // The CLI must prefer POST /triage over an in-process sweep: the daemon's decoded
     // snapshots are invalidated per process (ADR-0034), so an apply written from the
@@ -302,7 +368,7 @@ describe("ai-memory CLI", () => {
       const code = await main(["triage", "--apply", "--db", path.join(dir, "memory.db")]);
       expect(code).toBe(0);
       expect(requests.map((r) => r.path)).toEqual(["/health", "/triage"]);
-      expect(requests[1]!.body).toEqual({ apply: true });
+      expect(requests[1]!.body).toEqual({ apply: true, merge: false });
     } finally {
       if (prevServer === undefined) delete process.env.AI_MEMORY_SERVER;
       else process.env.AI_MEMORY_SERVER = prevServer;

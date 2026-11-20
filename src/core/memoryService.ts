@@ -5,7 +5,7 @@ import type { BucketRefreshReport } from "./store/buckets.js";
 import { bucketPrefilterEnabled } from "./store/buckets.js";
 import type { ProjectSummary, VectorStore } from "./store/interface.js";
 import { HybridRetriever } from "./retrieval/hybrid.js";
-import type { ChainView, Memory, MemoryInput, SearchOptions, SearchResult } from "./types.js";
+import type { ChainView, FeedbackCounts, FeedbackRecord, Memory, MemoryInput, SearchOptions, SearchResult } from "./types.js";
 import { Extractor } from "./extraction/extractor.js";
 import { InMemoryVectorStore } from "./store/memory.js";
 import { resolveDbPath } from "./dbPath.js";
@@ -14,6 +14,7 @@ import { resolveScopeKeys, resolveWriteKey, type MemoryScope } from "./scope.js"
 import { normalizeProject, resolveProject } from "./project.js";
 import { deriveKind, KIND_IMPORTANCE } from "./write/kind.js";
 import { assembleBrief } from "./retrieval/brief.js";
+import { readRules, runPromotion, type PromotionOptions, type PromotionReport, type RuleRow, type RulesOptions } from "./lifecycle/promotion.js";
 import { neighborsOf, knowledgeIndex, knowledgePages, type KnowledgeIndexView, type KnowledgePageView } from "./knowledge/view.js";
 import { syncKnowledge, type SyncKnowledgeOptions, type SyncKnowledgeReport } from "./knowledge/sync.js";
 import { syncCodebase, type SyncCodebaseOptions } from "./codebase/sync.js";
@@ -785,6 +786,47 @@ export class MemoryService {
    * private gotcha both show up; `project` defaults to the repository this process
    * is running in, exactly like writes default.
    */
+  /**
+   * Rules promotion (lifecycle/promotion.ts): turn proven memory into durable rules.
+   * Diff-first like triage — `apply` is the only writing mode — and additive: a
+   * promotion appends `rule:promoted` and raises importance, never rewrites the kind
+   * and never deletes. Runs in the daemon when the CLI routes it there, because the
+   * tags/importance patch expires the decoded partitions on the write (ADR-0034).
+   */
+  async promoteRules(opts: PromotionOptions = {}): Promise<PromotionReport> {
+    return runPromotion(this.store, opts);
+  }
+
+  /** The promoted rules, best evidence first. A read: an empty list means nothing earned it. */
+  async rules(opts: RulesOptions = {}): Promise<RuleRow[]> {
+    return readRules(this.store, opts);
+  }
+
+  /**
+   * Explicit usefulness feedback (improvement 3). The caller says whether a returned
+   * memory actually helped; retrieval counts stop being the only evidence of value.
+   * A store without the capability says so rather than silently reinforcing — the
+   * caller must know their vote was not recorded.
+   */
+  async feedback(id: string, verdict: "useful" | "unhelpful"): Promise<FeedbackRecord> {
+    if (!this.store.recordFeedback) {
+      throw new Error("this store does not record feedback");
+    }
+    const record = await this.store.recordFeedback(id, verdict);
+    if (!record) throw new Error(`unknown or deleted memory: ${id}`);
+    return record;
+  }
+
+  /** Vote totals for the audit: explicit signal, never inferred from retrieval. */
+  async feedbackTotals(): Promise<{ useful: number; unhelpful: number }> {
+    return (await this.store.feedbackTotals?.()) ?? { useful: 0, unhelpful: 0 };
+  }
+
+  /** The ids anyone has voted on — small by nature, and enough for the audit. */
+  async feedbackVotedIds(): Promise<Set<string>> {
+    return (await this.store.feedbackVotedIds?.()) ?? new Set<string>();
+  }
+
   async brief(opts: BriefOptions = {}): Promise<BriefResult> {
     const namespaces =
       opts.namespaces && opts.namespaces.length > 0

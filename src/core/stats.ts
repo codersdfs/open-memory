@@ -81,6 +81,56 @@ export interface PendingConflict {
   conflicts: string[];
 }
 
+/**
+ * Retrieval health (improvement 6): the numbers that answer "why doesn't it
+ * remember" without re-running a benchmark. `neverRetrieved` is the audit ADR-0040
+ * quoted; `hot` is the mirror image — rows winning every query. `explicitUseful` and
+ * `explicitUnhelpful` come from the vote table, not from retrieval counts, which is
+ * the distinction the whole feedback loop exists to make.
+ */
+export interface RetrievalAudit {
+  rows: number;
+  neverRetrieved: number;
+  neverRetrievedRatio: number;
+  /** Rows returned at least `HOT_USE_COUNT` times — candidates for promotion review. */
+  hot: number;
+  /** Promoted rules among the audited rows. */
+  rules: number;
+  explicitUseful: number;
+  explicitUnhelpful: number;
+  /** Live rows whose only "use" is being returned: no explicit vote either way. */
+  unvoted: number;
+}
+
+/** `hot` begins where a row has been returned often enough to deserve a second look. */
+export const HOT_USE_COUNT = 10;
+
+export function auditRetrieval(
+  memories: Memory[],
+  votes: { useful: number; unhelpful: number },
+  voted?: Set<string>
+): RetrievalAudit {
+  let rows = 0, neverRetrieved = 0, hot = 0, rules = 0, unvoted = 0;
+  for (const m of memories) {
+    if (m.isDeleted) continue;
+    rows++;
+    if (m.useCount <= 0 && m.lastUsedAt === null) neverRetrieved++;
+    if (m.useCount >= HOT_USE_COUNT) hot++;
+    if ((m.tags ?? []).some((t) => String(t).toLowerCase() === "rule:promoted")) rules++;
+    if (m.useCount > 0 && !(voted?.has(m.id) ?? (votes.useful + votes.unhelpful > 0))) unvoted++;
+  }
+  return {
+    rows,
+    neverRetrieved,
+    neverRetrievedRatio: rows === 0 ? 0 : neverRetrieved / rows,
+    hot,
+    rules,
+    explicitUseful: votes.useful,
+    explicitUnhelpful: votes.unhelpful,
+    unvoted
+  };
+}
+
 export interface StatsSummary {
   total: number;
   byType: Record<string, number>;

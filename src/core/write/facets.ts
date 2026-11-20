@@ -204,6 +204,50 @@ export function deriveFacets(text: string): string[] {
   return out;
 }
 
+/**
+ * Query-side facet derivation (improvement #2). Writes keep the strict `deriveFacets`
+ * vocabulary so the index stays precise; a query that names an entity the write
+ * path would not have minted (a capitalized phrase, a quoted title) still needs a
+ * way to reach the rows. This widens derivation for the read path only, capped by
+ * the same `MAX_DERIVED` so a long query cannot flood the pool.
+ */
+const QUOTED = /["'“”‘’]([^"'“”‘’\n]{2,60})["'“”‘’]/g;
+const CAP_PHRASE = /\b[A-Z][a-z]+(?:\s+[A-Z][a-z]+){1,3}\b/g;
+const SINGLE_CAP = /\b[A-Z][a-z]{2,30}\b/g;
+/** Sentence starters and question words are not names, however they are capitalized. */
+const QUERY_CAP_STOP = new Set([
+  "the", "this", "that", "these", "those", "what", "when", "where", "which", "while", "who", "whom",
+  "whose", "why", "how", "did", "does", "was", "were", "has", "have", "had", "can", "could", "should",
+  "would", "will", "shall", "may", "might", "must", "is", "are", "am", "do", "not", "and", "but",
+  "for", "with", "from", "into", "about", "after", "before", "between", "there", "their", "they",
+  "then", "than", "also", "just", "only", "more", "most", "some", "such", "each", "both", "all",
+  "any", "one", "two", "new", "old", "use", "used", "using", "get", "got", "make", "made",
+  "please", "tell", "show", "give", "find"
+]);
+export function deriveQueryFacets(text: string): string[] {
+  const out = [...deriveFacets(text)];
+  const seen = new Set(out.map((t) => t.toLowerCase()));
+  const add = (tag: string): void => {
+    if (!tag || seen.has(tag.toLowerCase()) || out.length >= MAX_DERIVED) return;
+    seen.add(tag.toLowerCase());
+    out.push(tag);
+  };
+  for (const m of text.matchAll(QUOTED)) {
+    const value = slug(m[1], VALUE_KEEP);
+    if (value) add(`entity:${value}`);
+  }
+  for (const m of text.matchAll(CAP_PHRASE)) {
+    const value = slug(m[0], VALUE_KEEP);
+    if (value) add(`entity:${value}`);
+  }
+  for (const m of text.matchAll(SINGLE_CAP)) {
+    if (QUERY_CAP_STOP.has(m[0].toLowerCase())) continue;
+    const value = slug(m[0], VALUE_KEEP);
+    if (value) add(`entity:${value}`);
+  }
+  return out;
+}
+
 /** Caller tags first, then what the text states, deduped, capped. */
 export function buildTags(text: string, callerTags?: string[]): string[] {
   const seen = new Set<string>();

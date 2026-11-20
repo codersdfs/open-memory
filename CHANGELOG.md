@@ -6,6 +6,41 @@ rejected by npm as too similar to the existing `openmemory`); the command stays 
 Prereleases (`-beta.N`) may still move the HTTP, MCP, and console UI surfaces between builds. The
 on-disk format is the part that does not.
 
+## Unreleased
+
+### Added
+
+- **Explicit usefulness** ([ADR-0052](docs/adr/0052-feedback-query-facets-merge-audit.md)): a
+  `memory_feedback` table and one vote per call — `POST /memories/:id/feedback`, CLI
+  `ai-memory feedback <id> --useful|--unhelpful`, MCP `memory_feedback`. `useful` raises strength
+  `+0.03` and the use clock, `unhelpful` lowers it `−0.05`; one `useful` votes a single-use note
+  into promotion, and `unhelpful > useful` vetoes it. Retrieved-but-never-voted rows are reported
+  separately from proven ones.
+- **Query-side facets**: `deriveQueryFacets` also reads quoted phrases, capitalized phrases and
+  single capitalized names (minus question-word stoplist), so the facet arm can join a question
+  that names an entity verbatim. The write-side index is unchanged.
+- **Triage merge**: `--apply --merge` folds direct duplicates into the oldest eligible row
+  (soft-delete + `merged:<keeper>` tag); `--apply` alone still only archives and demotes.
+- **Retrieval audit** in `/stats?full=1`: never-retrieved ratio, hot rows, promoted rules, vote
+  totals, and rows returned without feedback.
+- **Stage split** on `search` when `explain` is set: `{candidates, relevant, passedGate,
+  afterMmr, afterBudget, returned}` — the benchmark's lost-evidence number, broken down.
+- **CI evidence ruler** (`tests/evidence-ruler.test.ts`): twelve fixture questions over a decoy
+  corpus at the shipped threshold/k/budget, gated on "is a gold row in the returned context"
+  (0.8 overall, 0.6 multi-hop) — the pull-request-sized `bench/evhit.mjs`.
+
+### Fixed
+
+- Question words (`how`, `what`, `when`, `which`, `who`, `does`, `can`… and pronouns/possessives)
+  are stopwords for the index and the query alike. They used to sit in `coverage`/BM25's
+  denominator, so "how long are staging logs retained" scored a row holding the three evidence
+  words at 0.6 against a 0.75 floor and returned nothing.
+
+### Changed
+
+- Maintenance promotes rules as part of its pass (`apply: true`) and reports them alongside
+  archived/pruned counts (`last_maintenance_result` is now `"N archived, N pruned, N promoted"`).
+
 ## 0.4.0-beta.4 — 2026-11-15
 
 ### Added

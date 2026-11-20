@@ -1,7 +1,7 @@
 // @ts-nocheck
 import { randomUUID } from "crypto";
 import { statSync } from "node:fs";
-import type { KnowledgeEdge, Memory, MemoryEvent, MemoryEventKind, MemoryInput, WriteEventMeta } from "../types.js";
+import type { FeedbackCounts, FeedbackRecord, KnowledgeEdge, Memory, MemoryEvent, MemoryEventKind, MemoryInput, WriteEventMeta } from "../types.js";
 import type { KnowledgeCapability, ProjectSummary, VectorStore } from "./interface.js";
 import { DF_CAP_RATIO, LEXICAL_RAREST_K, LEXICAL_TOKEN_LIMIT, MIN_ROWS_FOR_DF_CAP, PINNED_ORDER_DF } from "./interface.js";
 import { indexTerms, queryTerms } from "../retrieval/terms.js";
@@ -833,6 +833,21 @@ export class SqliteVectorStore implements VectorStore {
         updated_at INTEGER NOT NULL DEFAULT 0,
         PRIMARY KEY (namespace, project)
       );
+    `);
+    // Explicit usefulness votes (improvement 3). Deliberately its own table rather than
+    // a fifth `memory_events` kind: SQLite cannot widen a CHECK constraint in place, so
+    // reusing the event log would have required rebuilding the one table the history
+    // feature promises never to rewrite. The vote is append-only, keyed by a memory id
+    // that may since have been purged — the same shape `curation_drops` uses for the
+    // other thing a memory can be without.
+    this.db.exec(`
+      CREATE TABLE IF NOT EXISTS memory_feedback (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        memory_id TEXT NOT NULL,
+        verdict TEXT NOT NULL CHECK (verdict IN ('useful','unhelpful')),
+        at INTEGER NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS idx_feedback_memory ON memory_feedback(memory_id);
     `);
     this.backfillTerms();
     this.backfillFacets();
@@ -3202,6 +3217,99 @@ export class SqliteVectorStore implements VectorStore {
       }
     });
     return (res as unknown as { changes: number }).changes ?? 0;
+  }
+
+  /**
+   * Explicit usefulness feedback (improvement 3). One transaction: the vote row, the
+   * strength move and the use clock land together, so a crash cannot leave a vote
+   * that changed nothing or a bump no history explains.
+   *
+   * The magnitudes are deliberately smaller than a retrieval's: a human saying
+   * "unhelpful" once must not erase a row, and one `useful` click must not outrank a
+   * row that has proved itself twenty times. The vote is the *label*; the audit and
+   * promotion read the label, the numbers stay a nudge.
+   */
+  async recordFeedback(id: string, verdict: "useful" | "unhelpful"): Promise<FeedbackRecord | null> {
+    this.ensure();
+    const now = Date.now();
+    const out = await this.retryWrite(() => {
+      this.db.exec("BEGIN IMMEDIATE");
+      try {
+        const row = this.db
+          .prepare(`SELECT strength, use_count FROM memories WHERE id = ? AND is_deleted = 0`)
+          .get(id) as { strength: number | null; use_count: number | null } | undefined;
+        if (!row) {
+          this.db.exec("ROLLBACK");
+          return null;
+        }
+        // Clamp in SQL so the arithmetic stays a single statement (the same reason
+        // `reinforce` does); the floor is what keeps an unhelpful vote from turning
+        // strength negative on a row that never had much.
+        const delta = verdict === "useful" ? 0.03 : -0.05;
+        this.db
+          .prepare(
+            `UPDATE memories SET strength = MAX(0, MIN(0.95, COALESCE(strength, 0) + ?)),
+               use_count = COALESCE(use_count, 0) + 1, last_used_at = ?, updated_at = ?
+             WHERE id = ? AND is_deleted = 0`
+          )
+          .run(delta, now, now, id);
+        this.db
+          .prepare(`INSERT INTO memory_feedback (memory_id, verdict, at) VALUES (?, ?, ?)`)
+          .run(id, verdict, now);
+        const after = this.db
+          .prepare(`SELECT strength, use_count FROM memories WHERE id = ?`)
+          .get(id) as { strength: number; use_count: number };
+        this.db.exec("COMMIT");
+        return {
+          memoryId: id,
+          verdict,
+          at: now,
+          strength: after?.strength ?? 0,
+          useCount: after?.use_count ?? 0
+        } satisfies FeedbackRecord;
+      } catch (err) {
+        try { this.db.exec("ROLLBACK"); } catch { /* already unwound */ }
+        throw err;
+      }
+    });
+    if (out) this.noteChange(id);
+    return out;
+  }
+
+  async feedbackCounts(ids: string[]): Promise<Map<string, FeedbackCounts>> {
+    this.ensure();
+    const out = new Map<string, FeedbackCounts>();
+    const unique = [...new Set(ids)];
+    if (unique.length === 0) return out;
+    const rows = this.db
+      .prepare(
+        `SELECT memory_id, verdict, COUNT(*) AS n FROM memory_feedback
+          WHERE memory_id IN (${unique.map(() => "?").join(", ")})
+          GROUP BY memory_id, verdict`
+      )
+      .all(...(unique as any)) as { memory_id: string; verdict: "useful" | "unhelpful"; n: number }[];
+    for (const r of rows) {
+      const held = out.get(r.memory_id) ?? { useful: 0, unhelpful: 0 };
+      held[r.verdict] = Number(r.n);
+      out.set(r.memory_id, held);
+    }
+    return out;
+  }
+
+  async feedbackVotedIds(): Promise<Set<string>> {
+    this.ensure();
+    const rows = this.db.prepare(`SELECT DISTINCT memory_id FROM memory_feedback`).all() as { memory_id: string }[];
+    return new Set(rows.map((r) => r.memory_id));
+  }
+
+  async feedbackTotals(): Promise<FeedbackCounts> {
+    this.ensure();
+    const rows = this.db
+      .prepare(`SELECT verdict, COUNT(*) AS n FROM memory_feedback GROUP BY verdict`)
+      .all() as { verdict: "useful" | "unhelpful"; n: number }[];
+    const out: FeedbackCounts = { useful: 0, unhelpful: 0 };
+    for (const r of rows) out[r.verdict] = Number(r.n);
+    return out;
   }
 
   async prune(opts: { olderThanMs: number; maxImportance: number; type?: string; kind?: string }): Promise<number> {

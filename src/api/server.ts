@@ -4,7 +4,7 @@ import { isIPv4 } from "node:net";
 import { readFile, stat } from "node:fs/promises";
 import { realpathSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { dirname, join, normalize } from "node:path";
+import { dirname, join, normalize, resolve } from "node:path";
 import { MemoryService, CurationRejected, type SaveInput } from "../core/memoryService.js";
 import { ADVICE } from "../core/write/curation.js";
 import { stripEmbedding, TYPES, STATUSES, KINDS, type MemoryType, type MemoryKind, type MemoryStatus } from "../core/types.js";
@@ -379,11 +379,16 @@ async function handle(
     // `version` is what lets a CLI notice a daemon left running from an older
     // install. Reachability alone is not enough: a stale daemon answers /health
     // happily while serving old routes.
+    // `dbPath` is what lets a CLI notice that `--db` names a file this daemon does not
+    // serve. Without it a `--db` call was answered by the daemon's own store:
+    // `save --db $TMP/probe.db` printed "saved …" and wrote `memory.db`.
+    const served = (service as unknown as { dbPath?: string }).dbPath ?? null;
     return send(res, 200, {
       ok: true,
       embedding: service.embedder.name,
       dim: service.embedder.dim,
       version: await appVersion(),
+      dbPath: served ? resolve(served) : null,
     });
   }
   // ADR-0043 — the console agent. Same-origin only in practice (tier A gates the POST);
@@ -405,22 +410,63 @@ async function handle(
     }
   }
   if (path === "/stats" && method === "GET") {
-    const ns = str(q.namespace, 200, 1) ?? "default:default";
-    if (principal && !isPrincipalNamespace(ns, principal.user)) {
-      return send(res, 403, foreignNamespaceError(ns, principal));
+    // A layered read is several partitions, so `namespaces` is a list and the numbers
+    // below are its sum. `namespace` stays for the one-partition call the console makes,
+    // and a request that names neither keeps its old default. Summing here rather than
+    // answering the first name is what stops a caller whose own partition is empty from
+    // being told the store is empty while the legacy bucket holds every pre-layering row.
+    const listed = str(q.namespaces, 2000, 1)?.split(",").map((s) => s.trim()).filter(Boolean);
+    const single = str(q.namespace, 200, 1);
+    const targets = listed && listed.length > 0 ? listed : [single ?? "default:default"];
+    if (principal) {
+      const foreign = targets.find((name) => !isPrincipalNamespace(name, principal.user));
+      if (foreign) return send(res, 403, foreignNamespaceError(foreign, principal));
     }
-    const total = (await service.list({ namespace: ns, limit: 1 })).total;
+    const perScope: Record<string, { total: number; byType: Record<string, number> }> = {};
+    const total = { sum: 0 };
     const byType: Record<string, number> = {};
-    for (const t of TYPES) byType[t] = (await service.list({ namespace: ns, type: t as MemoryType, limit: 1 })).total;
-    const base = { namespace: ns, total, byType, embedding: service.embedder.name, dim: service.embedder.dim };
-    if (!boolish(q.full)) return send(res, 200, base);
+    for (const name of targets) {
+      const scopeTotal = (await service.list({ namespace: name, limit: 1 })).total;
+      const scopeByType: Record<string, number> = {};
+      for (const t of TYPES) {
+        scopeByType[t] = (await service.list({ namespace: name, type: t as MemoryType, limit: 1 })).total;
+        byType[t] = (byType[t] ?? 0) + scopeByType[t]!;
+      }
+      total.sum += scopeTotal;
+      perScope[name] = { total: scopeTotal, byType: scopeByType };
+    }
+    const base = {
+      namespace: targets.length === 1 ? targets[0] : null,
+      total: total.sum,
+      byType,
+      embedding: service.embedder.name,
+      dim: service.embedder.dim,
+    };
+    // Only a list request carries the breakdown. A single `namespace` keeps the exact
+    // keys it always had: the console reads that shape and a test pins it.
+    if (!listed || listed.length === 0) {
+      if (!boolish(q.full)) return send(res, 200, base);
+    } else if (!boolish(q.full)) {
+      return send(res, 200, { ...base, namespaces: targets, perScope });
+    }
+    // `full` scans one partition for the decay preview; a sum over several has no single
+    // row set to summarize, and silently scanning the first would repeat the bug above.
+    if (targets.length !== 1) {
+      return send(res, 400, { error: "invalid_params", hint: "full=1 needs exactly one namespace" });
+    }
+    const ns = targets[0]!;
 
     // `full=1` is additive: the numbers above keep their meaning, and the summary is
     // computed over every row in the partition, tombstones included — a stats view
     // that cannot see what was soft-deleted cannot preview what decay would take.
-    const { summarize } = await import("../core/stats.js");
+    const { summarize, auditRetrieval } = await import("../core/stats.js");
     const rows = (await service.list({ namespace: ns, includeDeleted: true, limit: STATS_ROW_CAP })).memories;
     const { total: _rows, byType: _byType, ...full } = summarize(rows, Date.now());
+    // Improvement 6: the retrieval-health block. Computed over the same rows the view
+    // already scans (live rows only, tombstones excluded by `auditRetrieval`), with
+    // the explicit votes read once from the store's own table.
+    const votes = await service.feedbackTotals();
+    const audit = auditRetrieval(rows, votes, await service.feedbackVotedIds());
     const dbPath = (service as unknown as { dbPath?: string }).dbPath ?? null;
     // P2 (ADR-0016 amendment): the decay panel has to say when the automatic pass
     // last ran and what it did. The bookkeeping lives in `store_meta`, not in this
@@ -430,7 +476,7 @@ async function handle(
     const lastAt = await service.store.getMeta?.(LAST_MAINTENANCE_AT_KEY);
     const lastResult = await service.store.getMeta?.(LAST_MAINTENANCE_RESULT_KEY);
     return send(res, 200, {
-      ...base, rowsScanned: _rows, ...full, dbPath, dbBytes: dbPath ? await fileSize(dbPath) : null,
+      ...base, rowsScanned: _rows, ...full, audit, dbPath, dbBytes: dbPath ? await fileSize(dbPath) : null,
       lastMaintenanceAt: lastAt === null || lastAt === undefined ? null : Number(lastAt),
       lastMaintenanceResult: lastResult ?? null
     });
@@ -642,7 +688,58 @@ async function handle(
   if (path === "/triage" && method === "POST") {
     const body = await readJson(req);
     const { runTriage } = await import("../core/lifecycle/triage.js");
-    return send(res, 200, await runTriage(service.store, { apply: body.apply === true }));
+    return send(res, 200, await runTriage(service.store, { apply: body.apply === true, merge: body.merge === true }));
+  }
+
+  // Rules promotion (lifecycle/promotion.ts). The write route lives in the daemon for
+  // the same reason /triage does: a tags/importance patch expires the decoded
+  // partition snapshots per process (ADR-0034), so an apply from another process
+  // would leave this daemon ordering by the old numbers until restart. Both routes
+  // default to every partition the store holds, not to the caller's own layer — a
+  // rule is knowledge about the project, not about the agent that happened to ask.
+  if (path === "/rules" && method === "GET") {
+    const listed = str(q.namespaces, 2000, 1)?.split(",").map((s) => s.trim()).filter(Boolean);
+    const held = await service.store.distinctNamespaces();
+    const targets = listed && listed.length > 0
+      ? listed
+      : principal
+        ? held.filter((ns) => isPrincipalNamespace(ns, principal.user))
+        : held;
+    if (principal) {
+      const foreign = findForeignNamespace(targets, principal.user);
+      if (foreign) return send(res, 403, foreignNamespaceError(foreign, principal));
+    }
+    const { readRules } = await import("../core/lifecycle/promotion.js");
+    return send(res, 200, {
+      rules: await readRules(service.store, {
+        namespaces: targets,
+        project: q.project === undefined ? undefined : String(q.project),
+        limit: num(q.limit, 1, 500)
+      })
+    });
+  }
+
+  if (path === "/rules/promote" && method === "POST") {
+    const body = await readJson(req);
+    const listed = Array.isArray(body.namespaces)
+      ? body.namespaces.map(String)
+      : str(body.namespaces, 2000, 1)?.split(",").map((s) => s.trim()).filter(Boolean);
+    const held = await service.store.distinctNamespaces();
+    const targets = listed && listed.length > 0
+      ? listed
+      : principal
+        ? held.filter((ns) => isPrincipalNamespace(ns, principal.user))
+        : held;
+    if (principal) {
+      const foreign = findForeignNamespace(targets, principal.user);
+      if (foreign) return send(res, 403, foreignNamespaceError(foreign, principal));
+    }
+    const { runPromotion } = await import("../core/lifecycle/promotion.js");
+    return send(res, 200, await runPromotion(service.store, {
+      apply: body.apply === true,
+      namespaces: targets,
+      project: body.project === undefined ? undefined : body.project === null ? null : String(body.project)
+    }));
   }
 
   if (path === "/compact" && method === "POST") {
@@ -826,6 +923,29 @@ async function handle(
       raw: body.raw === true
     });
     return send(res, 201, { saved: memories.length, ids: memories.map((m) => m.id), skipped, skipDetails });
+  }
+
+  // Explicit usefulness feedback (improvement 3): `{verdict: "useful" | "unhelpful"}`.
+  // Separate from PATCH on purpose — a vote is a judgement about a returned memory, not
+  // a metadata edit, and a route that says so is what an agent can call blindly.
+  const feedbackRoute = /^\/memories\/([^/]+)\/feedback$/.exec(path);
+  if (feedbackRoute && method === "POST") {
+    const id = decodeURIComponent(feedbackRoute[1]!);
+    const body = await readJson(req);
+    const verdict = body.verdict === "useful" || body.verdict === "unhelpful" ? body.verdict : null;
+    if (!verdict) return send(res, 400, { error: "verdict must be useful|unhelpful" });
+    if (principal) {
+      const existing = await service.get(id);
+      if (existing && !isPrincipalNamespace(existing.namespace, principal.user)) {
+        return send(res, 403, foreignNamespaceError(existing.namespace, principal));
+      }
+    }
+    try {
+      return send(res, 201, await service.feedback(id, verdict));
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : "feedback failed";
+      return send(res, /unknown or deleted/.test(msg) ? 404 : 501, { error: msg });
+    }
   }
 
   const mem = new RegExp("^/memories(/[^/]+)?(/supersede)?$").exec(path);

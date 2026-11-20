@@ -20,7 +20,8 @@ describe("R1 explainable recall", () => {
     // the identity holds here unchanged — but the term is part of the sum now, and
     // leaving it out would let a future weight drift break this test's meaning.
     const sum =
-      e.weighted.vector + e.weighted.bm25 + e.weighted.recency + e.weighted.strength + e.weighted.entity + e.pinBoost;
+      e.weighted.vector + e.weighted.bm25 + e.weighted.recency + e.weighted.strength + e.weighted.entity +
+      e.pinBoost + e.ruleBoost - e.junkPenalty;
     expect(sum).toBeCloseTo(e.final, 10);
     expect(e.final).toBeCloseTo(r.memories[0].score, 10);
     // The entity term is reported at weight 0: visible in the breakdown, silent in

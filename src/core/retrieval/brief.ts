@@ -10,7 +10,8 @@ import type {
 } from "../types.js";
 import { BRIEF_SECTIONS } from "../types.js";
 import { countTokens } from "./tokens.js";
-import { KIND_LABELS } from "../write/kind.js";
+import { isDurableKind, KIND_LABELS } from "../write/kind.js";
+import { isRule } from "../lifecycle/promotion.js";
 
 /**
  * Project brief (ADR-0022): the deterministic "what should I know before I touch
@@ -113,8 +114,8 @@ export async function assembleBrief(store: VectorStore, input: BriefInput): Prom
       const rows = await store.list({
         namespace,
         project,
-        kind: kind ?? undefined,
-        limit: FETCH_LIMIT,
+        kind: name === "conventions" ? undefined : kind ?? undefined,
+        limit: name === "conventions" ? 500 : FETCH_LIMIT,
         status: "active"
       });
       for (const memory of rows.memories) {
@@ -127,6 +128,9 @@ export async function assembleBrief(store: VectorStore, input: BriefInput): Prom
         if (name === "recent" && memory.type !== "episodic") continue;
         if (name === "recent" && memory.createdAt < now - 7 * 86_400_000) continue;
         if ((name === "open" || name === "recent") && memory.createdAt < since) continue;
+        // Promoted rules belong in conventions whatever their kind: the section
+        // answers "how do I move here", and evidence of use is what a rule is.
+        if (name === "conventions" && kind !== null && memory.kind !== kind && !isRule(memory)) continue;
         collected.push(memory);
       }
     }
@@ -156,6 +160,7 @@ export async function assembleBrief(store: VectorStore, input: BriefInput): Prom
       items.push({
         id: memory.id,
         kind: memory.kind,
+        ...(isRule(memory) ? { rule: true } : {}),
         text: memory.text,
         tokens,
         createdAt: memory.createdAt,
@@ -219,7 +224,10 @@ export function renderBrief(project: string | null, sections: BriefSection[], no
     if (section.items.length === 0) continue;
     lines.push("");
     for (const item of section.items) {
-      const label = KIND_LABELS[item.kind] ?? item.kind;
+      // A promoted rule that was not already a durable kind reads as a rule, not as
+      // the `note` it was filed as. Durable kinds keep their own label.
+      const label =
+        item.rule && !isDurableKind(item.kind) ? "rule" : KIND_LABELS[item.kind] ?? item.kind;
       const dated = item.kind === "decision" || item.kind === "task";
       lines.push(dated ? `- [${label} ${day(item.createdAt)}] ${item.text}` : `- [${label}] ${item.text}`);
     }

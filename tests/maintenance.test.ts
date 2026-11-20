@@ -348,7 +348,7 @@ describe("startMaintenance", () => {
     expect((await store.getById(cold.id))!.status).toBe("archived");
     // The stamp moved off the overdue value and to roughly now.
     expect(Number(await store.getMeta(LAST_MAINTENANCE_AT_KEY))).toBeGreaterThan(Date.now() - 60_000);
-    expect(await store.getMeta(LAST_MAINTENANCE_RESULT_KEY)).toBe("1 archived, 0 pruned");
+    expect(await store.getMeta(LAST_MAINTENANCE_RESULT_KEY)).toBe("1 archived, 0 pruned, 0 promoted");
     expect(lines.some((l) => l.includes("maintenance") && l.includes("archived 1"))).toBe(true);
     handle.stop();
   });
@@ -395,7 +395,9 @@ describe("startMaintenance", () => {
     bare.setMeta = undefined as unknown as InMemoryVectorStore["setMeta"];
     const lines: string[] = [];
     const report = await runMaintenancePass(bare, { log: (l) => lines.push(l) });
-    expect(report).toEqual({ archived: 1, pruned: 0 });
+    expect(report.archived).toBe(1);
+    expect(report.pruned).toBe(0);
+    expect(report.promotion?.applied).toBe(true);
     expect((await store.getById(cold.id))!.status).toBe("archived");
     expect(lines.length).toBe(1); // the result went to the log, the only sink left
     // And with no meta to read, start-up cannot claim an overdue store — the timer

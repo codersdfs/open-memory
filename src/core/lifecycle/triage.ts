@@ -3,6 +3,7 @@ import type { Memory, MemoryKind } from "../types.js";
 import { curateExtracted, DEMOTE_IMPORTANCE, ADVICE, type JunkClass } from "../write/curation.js";
 import { normalizeText } from "../write/text.js";
 import { isDurableKind } from "../write/kind.js";
+import { appendTag } from "../write/facets.js";
 
 /**
  * Retroactive curation, diff-first (P3 of `docs/research/memory-systems-notes-2026-11-07.md`,
@@ -81,8 +82,10 @@ export interface TriageReport {
   archives: TriageCandidate[];
   /** Would demote / did demote. */
   demotions: TriageCandidate[];
-  /** Merge candidates. Always listed only, in both modes. */
+  /** Merge groups. Listed in every mode; folded only under `apply` + `merge`. */
   merges: TriageMergeGroup[];
+  /** Rows soft-deleted into their group's keeper by this run. 0 unless `apply && merge`. */
+  merged: number;
   /**
    * Live rows with no `judged:*` tag — "the judge never priced this row" and
    * "the judge ran and failed" are indistinguishable after the fact (ADR-0041
@@ -97,6 +100,12 @@ export interface TriageReport {
 export interface TriageOptions {
   /** Write the archives and demotions. Default false — the diff is the product. */
   apply?: boolean;
+  /**
+   * Fold merge groups when `apply` is set. A second opt-in on purpose: archiving a
+   * junk row and deleting a real duplicate are different promises, and a caller who
+   * wants the stock swept has not thereby said which twin to keep.
+   */
+  merge?: boolean;
 }
 
 /**
@@ -127,7 +136,8 @@ export interface TriageOptions {
  */
 export async function runTriage(store: VectorStore, opts: TriageOptions = {}): Promise<TriageReport> {
   const apply = opts.apply === true;
-  const report: TriageReport = { scanned: 0, partitions: 0, archives: [], demotions: [], merges: [], unjudged: 0, applied: false };
+  const merge = apply && opts.merge === true;
+  const report: TriageReport = { scanned: 0, partitions: 0, archives: [], demotions: [], merges: [], merged: 0, unjudged: 0, applied: false };
 
   const liveByMergeKey = new Map<string, { entity: string; text: string; rows: Memory[] }>();
 
@@ -211,6 +221,33 @@ export async function runTriage(store: VectorStore, opts: TriageOptions = {}): P
     // lands in two groups, which is honest, not a bug.
     .sort((a, b) => a.entity.localeCompare(b.entity) || a.text.localeCompare(b.text));
 
+  // Merge (improvement 5): fold each group into its oldest row. Only rows triage may
+  // touch are folded — a pin, a durable kind, a draft or a knowledge row is not a
+  // duplicate to sweep, it is a decision to keep. The survivors keep their ids; the
+  // folded rows are soft-deleted (reversible) and tagged `merged:<keeper>`, so the
+  // chain is visible without a new table. Nothing is hard-deleted and no text is
+  // rewritten: the keeper already states the same normalized claim.
+  if (merge) {
+    for (const group of report.merges) {
+      const rows = (await Promise.all(group.ids.map((id) => store.getById(id))))
+        .filter((m): m is Memory => m !== null);
+      const eligible = rows.filter(
+        (m) => m.isDeleted === 0 && m.status === "active" && m.pin !== 1 && m.knowledgeId === null && !isDurableKind(m.kind)
+      );
+      if (eligible.length < 2) continue;
+      eligible.sort((a, b) => a.createdAt - b.createdAt || (a.id < b.id ? -1 : 1));
+      const keeper = eligible[0]!;
+      for (const row of eligible.slice(1)) {
+        await store.updateMeta(
+          row.id,
+          { isDeleted: 1, tags: appendTag(row.tags, `merged:${keeper.id}`) },
+          { reason: "triage:merge" }
+        );
+        report.merged++;
+      }
+    }
+  }
+
   report.applied = apply;
   return report;
 }
@@ -256,13 +293,14 @@ export function renderTriageReport(report: TriageReport): string {
   const counts =
     `→ ${report.applied ? "archived" : "would archive"} ${report.archives.length}, ` +
     `${report.applied ? "demoted" : "would demote"} ${report.demotions.length}, ` +
-    `merge candidates ${report.merges.length} group(s) / ${mergeRows} row(s) (listed only — never changed here), ` +
+    `merge candidates ${report.merges.length} group(s) / ${mergeRows} row(s) ` +
+    `${report.merged > 0 ? `(merged ${report.merged} row(s) into their keepers)` : "(listed only — pass --merge with --apply to fold them)"}, ` +
     `unjudged ${report.unjudged} (counted only, no tag written — ADR-0041 amendment pending, P5)`;
   const lines: string[] = [head, counts];
   for (const c of report.archives.slice(0, SAMPLE_LIMIT)) lines.push(`  ${renderCandidate(c)}`);
   for (const c of report.demotions.slice(0, SAMPLE_LIMIT)) lines.push(`  ${renderCandidate(c)}`);
   for (const g of report.merges.slice(0, SAMPLE_LIMIT)) {
-    lines.push(`  merge candidate entity:${g.entity} ×${g.ids.length}: ${g.ids.map((id) => `[${id}]`).join(" ↔ ")}`);
+    lines.push(`  ${report.merged > 0 ? "merged" : "merge candidate"} entity:${g.entity} ×${g.ids.length}: ${g.ids.map((id) => `[${id}]`).join(" ↔ ")}`);
   }
   return lines.join("\n");
 }

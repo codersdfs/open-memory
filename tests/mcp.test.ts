@@ -84,7 +84,7 @@ describe("MCP tool listing", () => {
     const res = await call({ jsonrpc: "2.0", id: 3, method: "tools/list" });
     const tools = (res.result as { tools: typeof MEMORY_TOOLS }).tools;
     expect(tools.map((t) => t.name).sort()).toEqual(
-      ["codebase_index", "codebase_search", "codebase_symbol", "memory_brief", "memory_drops", "memory_forget", "memory_get", "memory_knowledge", "memory_list", "memory_project", "memory_remember", "memory_search", "memory_stats"].sort()
+      ["codebase_index", "codebase_search", "codebase_symbol", "memory_brief", "memory_drops", "memory_feedback", "memory_forget", "memory_get", "memory_knowledge", "memory_list", "memory_project", "memory_remember", "memory_search", "memory_stats"].sort()
     );
     for (const t of tools) {
       expect(t.description.length).toBeGreaterThan(20);
@@ -94,7 +94,7 @@ describe("MCP tool listing", () => {
       // `memory_project` is store-wide by design — a project spans every partition
       // that wrote into it, so a layer knob would lie. Every other tool must expose
       // the private/shared decision to the model.
-      if (t.name !== "memory_get" && t.name !== "memory_forget" && t.name !== "memory_project") {
+      if (t.name !== "memory_get" && t.name !== "memory_forget" && t.name !== "memory_project" && t.name !== "memory_feedback") {
         expect(t.inputSchema.properties).toHaveProperty("scope");
       }
     }

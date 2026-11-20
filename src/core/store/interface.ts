@@ -1,4 +1,4 @@
-import type { ChainView, KnowledgeEdge, Memory, MemoryEvent, MemoryInput, WriteEventMeta } from "../types.js";
+import type { ChainView, FeedbackCounts, FeedbackRecord, KnowledgeEdge, Memory, MemoryEvent, MemoryInput, WriteEventMeta } from "../types.js";
 import type { CurationDrop, CurationDropInput } from "../write/curation.js";
 import type { CodebaseCapability } from "../codebase/types.js";
 import type { BucketRefreshReport } from "./buckets.js";
@@ -410,6 +410,22 @@ export interface VectorStore {
    * the chain without the events instead of pretending there were none.
    */
   history?(id: string): Promise<MemoryEvent[]>;
+  /**
+   * Explicit usefulness feedback (improvement 3): the one signal retrieval cannot
+   * supply. `reinforce` fires because a row was *returned*; this fires because the
+   * caller says it *helped*. A useful vote moves the same strength/use clock a
+   * retrieval does (so decay and hotness read it), an unhelpful vote moves strength
+   * down — and both land in `memory_feedback`, which is what lets promotion and the
+   * audit tell "returned often" from "proven useful". Optional like every late
+   * capability: a store without it reports the vote as unsupported, never fakes it.
+   */
+  recordFeedback?(id: string, verdict: "useful" | "unhelpful"): Promise<FeedbackRecord | null>;
+  /** Per-id vote counts, for promotion and the audit. Missing ids are absent. */
+  feedbackCounts?(ids: string[]): Promise<Map<string, FeedbackCounts>>;
+  /** Store-wide vote totals, newest-first rows optional. The audit needs the ratio. */
+  feedbackTotals?(): Promise<FeedbackCounts>;
+  /** Ids with at least one vote, so the audit can tell "returned often" from "voted on". */
+  feedbackVotedIds?(): Promise<Set<string>>;
   /**
    * Record one write the curation filter refused (ADR-0040's observability amendment).
    * Optional like every late capability: a store predating it compiles unchanged, and

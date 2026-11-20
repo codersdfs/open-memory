@@ -183,6 +183,10 @@ export interface SearchResultItem extends Memory {
  * payload on a response whose whole point is a token budget, so this is opt-in.
  */
 export interface ScoreBreakdown {
+  /** Ordering lift a promoted rule carries (lifecycle/promotion.ts); 0 for ordinary rows. */
+  ruleBoost: number;
+  /** Ordering sank for a row the write gates demoted (`curation:*`), as a positive amount subtracted. */
+  junkPenalty: number;
   vector: number;
   bm25: number;
   recency: number;
@@ -212,6 +216,26 @@ export function stripEmbedding<T extends { embedding?: unknown }>(memory: T): Om
   return rest;
 }
 
+/**
+ * Where a search's rows were lost, in order (improvement 1). Present only with
+ * `explain`, because the split is a diagnostic, not a payload: `candidates - relevant`
+ * is the query/arm gap, `relevant - passedGate` the floor's, and the rest is MMR,
+ * budget and `k` trimming. A benchmark can score "gold returned" without knowing which
+ * of those six numbers to change; this is how it knows.
+ */
+export interface SearchStages {
+  /** Rows any candidate arm reached, before the relevance floor. */
+  candidates: number;
+  /** Rows that cleared the hard `relevant` filter. */
+  relevant: number;
+  /** Rows the threshold/coverage gate admitted. */
+  passedGate: number;
+  afterMmr: number;
+  /** Rows the token budget kept (projection included). */
+  afterBudget: number;
+  returned: number;
+}
+
 export interface SearchResult {
   memories: SearchResultItem[];
   tokensUsed: number;
@@ -229,6 +253,8 @@ export interface SearchResult {
    * explain.
    */
   diagnostics?: SearchDiagnostics;
+  /** The stage split, when the caller asked for `explain` (improvement 1). */
+  stages?: SearchStages;
 }
 
 /** How many live rows a searched partition actually holds (ADR-0037). */
@@ -304,6 +330,8 @@ export interface BriefOptions {
 }
 
 export interface BriefItem {
+  /** Promoted rule (lifecycle/promotion.ts): evidence of use, not just write-time wording. */
+  rule?: boolean;
   id: string;
   kind: MemoryKind;
   text: string;
@@ -352,6 +380,23 @@ export interface KnowledgeEdge {
  * keyed by memory id is enough to answer "what happened to this fact".
  */
 export type MemoryEventKind = "insert" | "reinforce" | "supersede" | "archive";
+
+export type FeedbackVerdict = "useful" | "unhelpful";
+
+/** One explicit usefulness vote and the row state it left behind. */
+export interface FeedbackRecord {
+  memoryId: string;
+  verdict: FeedbackVerdict;
+  at: number;
+  /** Strength after the vote, so a caller sees what moved without a second read. */
+  strength: number;
+  useCount: number;
+}
+
+export interface FeedbackCounts {
+  useful: number;
+  unhelpful: number;
+}
 
 /**
  * One append-only history row. Never updated, never deleted — not even by

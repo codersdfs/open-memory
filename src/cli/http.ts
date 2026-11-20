@@ -39,6 +39,19 @@ export function defaultServerUrl(): string {
   return `http://${host}:${port}`;
 }
 
+/**
+ * `GET /health`. `dbPath` is the store the daemon opened, which is what lets the CLI
+ * notice that `--db` names a different file - a daemon serves exactly one, and a call
+ * routed to it would otherwise answer for the wrong store.
+ */
+export interface HealthReport {
+  ok?: boolean;
+  embedding?: string;
+  dim?: number;
+  version?: string;
+  dbPath?: string | null;
+}
+
 export class MemoryClient {
   constructor(
     private baseUrl = defaultServerUrl(),
@@ -95,8 +108,8 @@ export class MemoryClient {
 
   /** Liveness probe used to decide daemon-vs-in-process. Never throws. */
   /** The daemon's self-report, or null when nothing answers there. */
-  async health(): Promise<{ ok?: boolean; embedding?: string; dim?: number; version?: string } | null> {
-    const r = await this.call<{ ok?: boolean; embedding?: string; dim?: number; version?: string }>("GET", "/health");
+  async health(): Promise<HealthReport | null> {
+    const r = await this.call<HealthReport>("GET", "/health");
     return r.ok ? r.data : null;
   }
 

@@ -186,3 +186,56 @@ describe("POST /triage", () => {
     }
   });
 });
+
+describe("/stats across partitions", () => {
+  it("sums every partition a layered read covers, not just the caller's own", async () => {
+    // Reproduces the shape the CLI hit: the caller's own partition is empty, while the
+    // legacy bucket holds rows. Answering only the first name reported 0 memories for a
+    // store that was not empty.
+    const svc = new MemoryService({ store: new InMemoryVectorStore(), embedder: new HashEmbeddingProvider() });
+    await svc.save({ namespace: "default:default", type: "semantic", text: "a legacy row one" });
+    await svc.save({ namespace: "default:default", type: "semantic", text: "a legacy row two" });
+    await svc.save({ namespace: "shared:t", type: "semantic", text: "a shared row" });
+    const { app } = await buildServer({ service: svc });
+    await new Promise<void>((r) => app.listen(0, "127.0.0.1", r));
+    const url = `http://127.0.0.1:${(app.address() as AddressInfo).port}`;
+    try {
+      const one = (await (await fetch(`${url}/stats?namespace=default:t`)).json()) as { total: number };
+      expect(one.total).toBe(0);
+
+      const qs = new URLSearchParams({ namespaces: "default:t,shared:t,default:default" });
+      const res = await fetch(`${url}/stats?${qs.toString()}`);
+      expect(res.status).toBe(200);
+      const body = (await res.json()) as {
+        total: number;
+        namespace: string | null;
+        namespaces: string[];
+        perScope: Record<string, { total: number }>;
+      };
+      expect(body.namespaces).toEqual(["default:t", "shared:t", "default:default"]);
+      // 0 + 1 shared + 2 legacy: the sum, not the first name.
+      expect(body.total).toBe(3);
+      expect(body.perScope["default:default"]!.total).toBe(2);
+      // A summed answer has no single partition to name.
+      expect(body.namespace).toBeNull();
+    } finally {
+      await new Promise<void>((r) => app.close(() => r()));
+    }
+  });
+
+  it("refuses full=1 across several partitions instead of scanning the first", async () => {
+    const svc = new MemoryService({ store: new InMemoryVectorStore(), embedder: new HashEmbeddingProvider() });
+    const { app } = await buildServer({ service: svc });
+    await new Promise<void>((r) => app.listen(0, "127.0.0.1", r));
+    const url = `http://127.0.0.1:${(app.address() as AddressInfo).port}`;
+    try {
+      const qs = new URLSearchParams({ namespaces: "default:a,default:b", full: "1" });
+      const res = await fetch(`${url}/stats?${qs.toString()}`);
+      expect(res.status).toBe(400);
+      const body = (await res.json()) as { error: string };
+      expect(body.error).toBe("invalid_params");
+    } finally {
+      await new Promise<void>((r) => app.close(() => r()));
+    }
+  });
+});

@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { realpathSync } from "node:fs";
+import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { parseArgs, flagBool, flagList, flagNumber, flagString, queryText } from "./args.js";
 import { MemoryClient, unwrapMemory } from "./http.js";
@@ -10,10 +11,11 @@ import { createEmbeddingProvider } from "../core/embedding/index.js";
 import { runtimeEnv } from "../core/settings.js";
 import { reembedAll } from "../core/embedding/reembed.js";
 import { appVersion } from "../version.js";
-import type { BriefResult, ChainView, Memory, MemoryKind, MemoryType, SearchResult } from "../core/types.js";
+import type { BriefResult, ChainView, FeedbackRecord, Memory, MemoryKind, MemoryType, SearchResult } from "../core/types.js";
 import type { ProjectSummary } from "../core/store/interface.js";
 import type { KnowledgeIndexView, KnowledgePageView } from "../core/knowledge/view.js";
 import type { TriageReport } from "../core/lifecycle/triage.js";
+import type { PromotionReport, RuleRow } from "../core/lifecycle/promotion.js";
 import type { CurationDrop } from "../core/write/curation.js";
 import type { SyncKnowledgeReport } from "../core/knowledge/sync.js";
 import type { CodebaseSearchResult, CodebaseSymbolDetail, CodebaseSyncReport } from "../core/codebase/types.js";
@@ -54,7 +56,14 @@ Memory
   decay                  apply lifecycle decay / pruning
   triage                 retroactive curation over the stock (ADR-0040 amendment):
                          dry-run diff by default — would archive / would demote /
-                         merge candidates; --apply writes. Never deletes.
+                         merge candidates; --apply writes archives/demotions;
+                         --merge with --apply folds duplicates into their oldest row
+  rules                  durable rules promoted from proven use (lifecycle/promotion):
+                         list (default) prints them best-evidence first; promote is a
+                         dry-run diff — promote --apply writes the rule tag + importance
+  feedback <id>          say whether a returned memory actually helped:
+                         --useful | --unhelpful (the only explicit value signal;
+                         retrieval counts stay a weak prior)
   extract <text>         pull candidate memories out of free text and save them
   drops                  why writes got refused: the curation drop ledger (ADR-0040)
                          --text "<the note>" narrows to one note (with repeat count);
@@ -126,11 +135,30 @@ class Runner {
     return new MemoryClient(this.opts.server);
   }
   private static warnedStaleDaemon = false;
+  private static warnedOtherStore = false;
 
   async useDaemon(): Promise<boolean> {
     if (this.opts.noDaemon) return false;
     const health = await this.client().health();
     if (!health?.ok) return false;
+    // A daemon serves the one store it was started with. `--db` names a different file,
+    // and routing the call through the daemon answered for the wrong store:
+    // `save --db $TMP/probe.db` printed "saved …" and wrote `memory.db` instead. Compare
+    // the two resolved paths and go in-process only on a real mismatch - a daemon on the
+    // same file keeps the routing `triage` depends on (ADR-0034: its decoded snapshots
+    // are per-process).
+    if (this.opts.db && health.dbPath) {
+      const named = resolve(this.opts.db);
+      if (named !== health.dbPath) {
+        if (!Runner.warnedOtherStore) {
+          Runner.warnedOtherStore = true;
+          console.error(
+            `ai-memory: the daemon serves ${health.dbPath}, not ${named} - using ${named} directly.`
+          );
+        }
+        return false;
+      }
+    }
     // Version, not just reachability. A daemon left running from an older install
     // answers /health happily while serving the old build — after the fix to GET
     // /memories/search, exactly that daemon made every search answer 404. Falling
@@ -630,14 +658,31 @@ async function cmdStats(r: Runner, ctx: Ctx, a: ReturnType<typeof parseArgs>): P
   const { namespaces, scopes } = await resolveNamespaces(r, a);
 
   if (!flagBool(a, "all") && (await r.useDaemon())) {
+    // The namespaces, not `namespaces[0]`. A layered read resolves to `<agent>:<user>`
+    // *and* `shared:<user>` *and* the legacy bucket, where every pre-layering row lives;
+    // sending only the first name asked the daemon one narrow question and printed its
+    // answer as if it were the whole read. Measured on this store: the caller's own
+    // partition held 0 rows while 551 sat in the legacy bucket, so a bare
+    // `ai-memory stats` reported 0 memories for a store that was not empty.
     const res = await r.client().get<Record<string, unknown>>(
-      "/stats" + MemoryClient.query({ namespace: namespaces[0], agent, scope })
+      "/stats" + MemoryClient.query({ namespaces: namespaces.join(","), agent, scope })
     );
     if (!res.ok) {
       ctx.err(`stats: ${res.error}`);
       return 1;
     }
-    ctx.out(ctx.json ? JSON.stringify({ ...res.data, scopes }, null, 2) : `stats: ${JSON.stringify(res.data)}`);
+    if (ctx.json) {
+      ctx.out(JSON.stringify({ ...res.data, scopes }, null, 2));
+      return 0;
+    }
+    // Same rendering as the in-process path below, so a daemon and a direct read
+    // cannot describe one store two different ways.
+    const perScope = (res.data.perScope ?? {}) as Record<string, { total: number; byType: Record<string, number> }>;
+    for (const ns of Object.keys(perScope)) {
+      const s = perScope[ns]!;
+      ctx.out(`${ns}: ${s.total} memories — ${Object.entries(s.byType).map(([k, v]) => `${k} ${v}`).join(", ")}`);
+    }
+    ctx.out(`embedding: ${String(res.data.embedding)} (${String(res.data.dim)}d)`);
     return 0;
   }
 
@@ -742,10 +787,11 @@ async function cmdDecay(r: Runner, ctx: Ctx, a: ReturnType<typeof parseArgs>): P
  */
 async function cmdTriage(r: Runner, ctx: Ctx, a: ReturnType<typeof parseArgs>): Promise<number> {
   const apply = flagBool(a, "apply") === true;
+  const merge = flagBool(a, "merge") === true;
   const { runTriage, renderTriageReport } = await import("../core/lifecycle/triage.js");
 
   if (await r.useDaemon()) {
-    const res = await r.client().post<TriageReport>("/triage", { apply });
+    const res = await r.client().post<TriageReport>("/triage", { apply, merge });
     if (res.ok) {
       // The daemon wrote (or diffed) itself: its own noteChange expired its
       // snapshots, so nothing here needs the restart caveat.
@@ -762,14 +808,112 @@ async function cmdTriage(r: Runner, ctx: Ctx, a: ReturnType<typeof parseArgs>): 
   }
 
   const svc = await r.service();
-  const report = await runTriage(svc.store as never, { apply });
+  const report = await runTriage(svc.store as never, { apply, merge });
   if (ctx.json) ctx.out(JSON.stringify(report, null, 2));
   else ctx.out(renderTriageReport(report));
-  if (report.applied && report.archives.length + report.demotions.length > 0) {
+  if (report.applied && report.archives.length + report.demotions.length + report.merged > 0) {
     ctx.err(
       "note: the rows were written from this process; a daemon serving this store keeps its " +
       "own decoded partitions — restart it (`ai-memory daemon restart`) so it serves the " +
       "triaged rows, not cached ones."
+    );
+  }
+  return 0;
+}
+
+async function cmdFeedback(r: Runner, ctx: Ctx, a: ReturnType<typeof parseArgs>): Promise<number> {
+  const id = a.positionals[0];
+  if (!id) {
+    ctx.err("feedback: usage ai-memory feedback <id> --useful|--unhelpful");
+    return 2;
+  }
+  const useful = flagBool(a, "useful") === true;
+  const unhelpful = flagBool(a, "unhelpful") === true;
+  if (useful === unhelpful) {
+    ctx.err("feedback: pass exactly one of --useful or --unhelpful");
+    return 2;
+  }
+  const verdict = useful ? "useful" : "unhelpful";
+  if (!flagBool(a, "all") && (await r.useDaemon())) {
+    const res = await r.client().post<FeedbackRecord>(`/memories/${encodeURIComponent(id)}/feedback`, { verdict });
+    if (res.ok) {
+      if (ctx.json) ctx.out(JSON.stringify(res.data, null, 2));
+      else ctx.out(`recorded ${verdict}: ${res.data.memoryId} (strength ${res.data.strength.toFixed(2)}, uses ${res.data.useCount})`);
+      return 0;
+    }
+    if (!/not found/i.test(res.error)) {
+      ctx.err(`feedback: ${res.error}`);
+      return 1;
+    }
+    // A daemon from before the route existed: fall through to the direct store.
+  }
+  const svc = await r.service();
+  const record = await svc.feedback(id, verdict);
+  if (ctx.json) ctx.out(JSON.stringify(record, null, 2));
+  else ctx.out(`recorded ${verdict}: ${record.memoryId} (strength ${record.strength.toFixed(2)}, uses ${record.useCount})`);
+  return 0;
+}
+
+async function cmdRules(r: Runner, ctx: Ctx, a: ReturnType<typeof parseArgs>): Promise<number> {
+  const { runPromotion, readRules, renderPromotionReport, renderRule } = await import("../core/lifecycle/promotion.js");
+  const sub = a.positionals[0] ?? "list";
+  const project = flagString(a, "project");
+  const limit = flagNumber(a, "limit");
+  const { namespaces } = await resolveNamespaces(r, a);
+
+  if (sub === "list" || sub === "ls") {
+    if (!flagBool(a, "all") && (await r.useDaemon())) {
+      const res = await r.client().get<{ rules: RuleRow[] }>(
+        "/rules" + MemoryClient.query({ namespaces: namespaces.join(","), project, limit })
+      );
+      if (!res.ok) {
+        if (!/not found/i.test(res.error)) {
+          ctx.err(`rules: ${res.error}`);
+          return 1;
+        }
+      } else {
+        if (ctx.json) ctx.out(JSON.stringify(res.data, null, 2));
+        else ctx.out(res.data.rules.length ? res.data.rules.map(renderRule).join("\n") : "no promoted rules yet — run: ai-memory rules promote --apply");
+        return 0;
+      }
+    }
+    const svc = await r.service();
+    const rules = await readRules(svc.store, { namespaces, project, limit });
+    if (ctx.json) ctx.out(JSON.stringify({ rules }, null, 2));
+    else ctx.out(rules.length ? rules.map(renderRule).join("\n") : "no promoted rules yet — run: ai-memory rules promote --apply");
+    return 0;
+  }
+
+  if (sub !== "promote") {
+    ctx.err("rules: expected list | promote");
+    return 2;
+  }
+
+  const apply = flagBool(a, "apply") === true;
+  if (await r.useDaemon()) {
+    const res = await r.client().post<PromotionReport>("/rules/promote", { apply, namespaces, project });
+    if (res.ok) {
+      if (ctx.json) ctx.out(JSON.stringify(res.data, null, 2));
+      else ctx.out(renderPromotionReport(res.data));
+      return 0;
+    }
+    if (!/not found/i.test(res.error)) {
+      ctx.err(`rules: ${res.error}`);
+      return 1;
+    }
+  }
+
+  // In-process fallback for a daemon from before the route existed. The write path is
+  // identical, but this process's snapshots are the only ones it expires — the same
+  // note `triage` prints for the same reason.
+  const svc = await r.service();
+  const report = await runPromotion(svc.store, { apply, namespaces, project });
+  if (ctx.json) ctx.out(JSON.stringify(report, null, 2));
+  else ctx.out(renderPromotionReport(report));
+  if (report.applied && report.candidates.length > 0) {
+    ctx.err(
+      "note: the rules were written from this process; a daemon serving this store keeps its " +
+      "own decoded partitions — restart it (`ai-memory daemon restart`) so it ranks by the new values."
     );
   }
   return 0;
@@ -1477,6 +1621,10 @@ export async function main(argv: string[] = process.argv.slice(2)): Promise<numb
         return await cmdDecay(runner, ctx, a);
       case "triage":
         return await cmdTriage(runner, ctx, a);
+      case "rules":
+        return await cmdRules(runner, ctx, a);
+      case "feedback":
+        return await cmdFeedback(runner, ctx, a);
       case "extract":
         return await cmdExtract(runner, ctx, a);
       case "drops":

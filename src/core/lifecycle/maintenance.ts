@@ -1,5 +1,6 @@
 import type { VectorStore } from "../store/interface.js";
 import { runScheduledDecay, type DecayReport } from "./decay.js";
+import { runPromotion, type PromotionReport } from "./promotion.js";
 
 /**
  * The forgetting trigger gap1 said was missing (P2, ADR-0016 amendment 2026-11-07).
@@ -51,15 +52,37 @@ export function maintenanceIntervalMs(env: Record<string, string | undefined> = 
  */
 export async function runMaintenancePass(
   store: VectorStore,
-  deps: { now?: () => number; log?: (line: string) => void } = {}
-): Promise<DecayReport> {
+  deps: { now?: () => number; log?: (line: string) => void; promote?: boolean; promotionNamespaces?: string[] } = {}
+): Promise<DecayReport & { promotion?: PromotionReport }> {
   const now = deps.now?.() ?? Date.now();
   const log = deps.log ?? ((line: string) => console.error(line));
   const report = await runScheduledDecay(store);
+  // Rules promotion (improvement 4) rides the same pass. It is additive — a tag and an
+  // importance floor, never a kind rewrite or a delete — so the unattended path may
+  // apply it; turning it off is one env var, and a store that predates the lifecycle
+  // step simply has nothing to promote. Run after decay so rows archived this tick are
+  // not promoted from the pre-sweep snapshot.
+  let promotion: PromotionReport | undefined;
+  if (deps.promote !== false) {
+    try {
+      promotion = await runPromotion(store, { apply: true, namespaces: deps.promotionNamespaces });
+      if (promotion.candidates.length > 0) {
+        log(`ai-memory maintenance: promoted ${promotion.candidates.length} rule${promotion.candidates.length === 1 ? "" : "s"}`);
+      }
+    } catch (err) {
+      // Observability, not a failed sweep: the decay half already committed and the
+      // next tick retries this one.
+      log(`ai-memory maintenance: promotion failed: ${err instanceof Error ? err.message : String(err)}`);
+    }
+  }
+  const promoted = promotion?.candidates.length ?? 0;
   await store.setMeta?.(LAST_MAINTENANCE_AT_KEY, String(now));
-  await store.setMeta?.(LAST_MAINTENANCE_RESULT_KEY, `${report.archived} archived, ${report.pruned} pruned`);
+  await store.setMeta?.(
+    LAST_MAINTENANCE_RESULT_KEY,
+    `${report.archived} archived, ${report.pruned} pruned, ${promoted} promoted`
+  );
   log(`ai-memory maintenance: archived ${report.archived} cold row${report.archived === 1 ? "" : "s"}`);
-  return report;
+  return { ...report, ...(promotion ? { promotion } : {}) };
 }
 
 export interface MaintenanceHandle {
