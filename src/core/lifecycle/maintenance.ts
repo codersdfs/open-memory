@@ -59,9 +59,10 @@ export async function runMaintenancePass(
   const report = await runScheduledDecay(store);
   // Rules promotion (improvement 4) rides the same pass. It is additive — a tag and an
   // importance floor, never a kind rewrite or a delete — so the unattended path may
-  // apply it; turning it off is one env var, and a store that predates the lifecycle
-  // step simply has nothing to promote. Run after decay so rows archived this tick are
-  // not promoted from the pre-sweep snapshot.
+  // apply it; callers can pass deps.promote: false, and the daemon does not yet expose
+  // an operator switch, so the scheduled pass runs it unconditionally. A store that
+  // predates the lifecycle step simply has nothing to promote. Run after decay so rows
+  // archived this tick are not promoted from the pre-sweep snapshot.
   let promotion: PromotionReport | undefined;
   if (deps.promote !== false) {
     try {

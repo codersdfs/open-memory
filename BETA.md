@@ -60,5 +60,6 @@ bug report is three lines: **what you asked / what came back / what you expected
   will not.
 - The default hash embedder works offline but ranks weaker than a real embedding provider
   (`OPENAI_API_KEY` or a keyless local endpoint like Ollama/LM Studio via `OPENAI_BASE_URL`).
-- The scheduled maintenance pass (`MEMORY_MAINTAIN_HOURS`, default 24h) only archives — it can
-  never hard-delete. Nothing is unrecoverable except an explicit purge.
+- The scheduled maintenance pass (`MEMORY_MAINTAIN_HOURS`, default 24h) archives cold rows and
+  applies additive rule promotion (a tag plus an importance floor). It never hard-deletes:
+  nothing is unrecoverable except an explicit purge.
