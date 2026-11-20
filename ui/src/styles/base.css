@@ -191,7 +191,27 @@ a:hover { text-decoration-color: var(--fg); }
   min-width: 0;
   width: 100%;
   max-width: 1160px;
+  margin-inline: auto;
   padding: 20px 26px 56px;
+}
+
+.content-agent {
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 20px;
+}
+
+.content-agent > .header {
+  flex: 0 0 auto;
+  width: min(100%, 880px);
+  margin-inline: auto;
+}
+
+.content-agent > .agent-view {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: auto;
 }
 
 .header {
@@ -449,16 +469,131 @@ a:hover { text-decoration-color: var(--fg); }
 
 /* ---------- agent chat ---------- */
 
+.agent-view {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 880px;
+  margin-inline: auto;
+  height: calc(100dvh - 142px);
+  min-height: 440px;
+}
+
+.agent-view > .agent-toolbar,
+.agent-view > .agent-scroll-wrap,
+.agent-view > .agent-error,
+.agent-view > .composer {
+  width: min(100%, 760px);
+  margin-inline: auto;
+}
+
+.agent-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 10px;
+}
+
+.agent-toolbar h2 {
+  margin-right: auto;
+  font-size: var(--text-lg);
+}
+
+.agent-scroll-wrap {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.agent-scroller {
+  height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 8px 16px 20px;
+}
+
+.jump-latest {
+  position: absolute;
+  left: 50%;
+  bottom: 8px;
+  transform: translateX(-50%);
+  background: var(--fg);
+  color: var(--bg);
+  white-space: nowrap;
+}
+
+.agent-error {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+  color: var(--danger);
+  font-size: var(--text-sm);
+}
+
+.agent-error span { overflow-wrap: anywhere; }
+.agent-error .ghost { flex: 0 0 auto; margin-left: auto; }
+
+
+
+@media (max-width: 700px) {
+  .shell { display: block; }
+  .rail {
+    position: static;
+    min-height: 0;
+    width: 100%;
+    flex-direction: row;
+    overflow-x: auto;
+    padding: 8px;
+    border-right: 0;
+    border-bottom: 1px solid var(--hairline);
+  }
+  .rail-brand, .rail-cap, .rail-foot { display: none; }
+  .rail-item { width: auto; white-space: nowrap; }
+  .content { padding: 12px; }
+  .header { gap: 10px; margin-bottom: 10px; padding-bottom: 10px; }
+  .agent-view { height: calc(100dvh - 190px); min-height: 400px; }
+  .content-agent > .agent-view { min-height: 360px; }
+  .msg-user { max-width: 92%; }
+  .composer { padding: 8px 8px 8px 12px; border-radius: 16px; gap: 8px; }
+  .composer textarea { font-size: 14px; line-height: 1.55; min-height: 48px; padding: 10px 0; }
+  .send { min-width: 68px; height: 32px; padding: 0 8px; font-size: 11px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    transition: none !important;
+  }
+}
+
+
 .thread {
   display: flex;
   flex-direction: column;
   gap: 26px;
+  width: 100%;
   max-width: 760px;
+  min-height: 100%;
+  margin-inline: auto;
+}
+
+.thread-empty {
+  justify-content: center;
+}
+
+.thread-empty .msg-agent {
+  width: min(100%, 600px);
+  margin-inline: auto;
+}
+
+.thread-empty .agent-text {
+  font-size: var(--text-lg);
 }
 
 .msg-user {
   align-self: flex-end;
-  max-width: 78%;
+  max-width: min(78%, 620px);
   color: var(--fg);
   background: var(--panel-2);
   border: 1px solid var(--hairline-strong);
@@ -535,24 +670,23 @@ a:hover { text-decoration-color: var(--fg); }
 /* ---------- agent composer ---------- */
 
 .composer {
-  border: 1px solid var(--hairline-strong);
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  border: 1px solid var(--hairline);
   border-radius: 16px;
   background: var(--panel);
-  padding: 6px 10px 7px 6px;
+  padding: 8px 8px 8px 16px;
   box-shadow: var(--shadow);
-  transition: border-color var(--motion), box-shadow var(--motion);
+  transition: border-color var(--motion), box-shadow var(--motion), background-color var(--motion);
 }
 
+.composer:hover { border-color: var(--dim); }
 .composer:focus-within {
-  border-color: var(--fg);
-  box-shadow: var(--shadow), var(--ring);
+  border-color: var(--dim);
+  box-shadow: var(--shadow), 0 0 0 2px var(--hairline-strong);
 }
-
-.composer-main {
-  display: flex;
-  align-items: flex-start;
-  gap: 4px;
-}
+.composer.is-busy { background: var(--panel-2); border-color: var(--dim); }
 
 .composer textarea {
   flex: 1 1 auto;
@@ -562,54 +696,46 @@ a:hover { text-decoration-color: var(--fg); }
   color: var(--fg);
   resize: none;
   font: inherit;
-  font-size: var(--text-md);
-  line-height: 1.6;
-  padding: 8px 6px 3px;
-  min-height: 38px;
-  max-height: 140px;
+  font-size: 15px;
+  line-height: 1.625;
+  padding: 12px 0;
+  min-height: 56px;
+  max-height: 180px;
   overflow-y: auto;
 }
 
-.composer textarea::placeholder { color: var(--faint); }
+.composer textarea::placeholder { color: var(--faint); opacity: .6; }
 .composer textarea:focus { outline: none; }
 
-.composer-bar {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 3px 4px 1px 8px;
-  flex-wrap: wrap;
-}
-
-.composer-count {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  color: var(--faint);
-  opacity: 0;
-  transition: opacity var(--motion);
-}
-
-.composer-count.has { opacity: 1; }
-
 .send {
-  flex: 0 0 32px;
-  width: 32px;
-  height: 32px;
-  border-radius: var(--radius-sm);
+  flex: 0 0 auto;
+  align-self: flex-end;
+  min-width: 76px;
+  height: 34px;
+  margin-bottom: 2px;
+  padding: 0 10px;
+  gap: 6px;
   border: 0;
+  border-radius: 10px;
   cursor: pointer;
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
   color: var(--on-accent, var(--bg));
   background: var(--accent);
-  transition: opacity var(--motion), transform var(--motion);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  box-shadow: var(--shadow);
+  transition: transform var(--motion), box-shadow var(--motion), background-color var(--motion), color var(--motion);
 }
 
 .send svg { display: block; }
-.send:hover:not(:disabled) { opacity: .9; transform: translateY(-1px); }
-.send:active:not(:disabled) { transform: scale(.96); }
-.send:disabled { opacity: .25; cursor: default; }
+.send-label { line-height: 1; white-space: nowrap; }
+.send:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 4px 14px -6px rgba(0, 0, 0, .55); }
+.send:active:not(:disabled) { transform: translateY(0) scale(.98); box-shadow: var(--shadow); }
+.send:disabled { background: var(--panel-2); color: var(--dim); box-shadow: none; opacity: 1; cursor: default; transform: none; }
+.composer.is-busy .send { background: var(--panel-2); color: var(--dim); box-shadow: none; }
 
 /* ---------- grouped memories (ADR-0042 presentation) ---------- */
 

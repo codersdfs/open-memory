@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { api } from '../lib/api';
 import type { AgentStatus, AgentTraceStep, Memory, SearchResult, SearchResultItem } from '../lib/api';
-import { respond, preflight, SUGGESTIONS } from '../lib/agent';
+import { respond, preflight } from '../lib/agent';
 import type { AgentBlock } from '../lib/agent';
 import { score3, truncate, relTime } from '../lib/format';
 import { explainSegments } from '../lib/score';
@@ -13,7 +13,7 @@ import { IconArrowUp, IconCheck, IconShield } from '../components/Icons';
 /**
  * ADR-0043 — the Agent view: a conversation over your own store. The brain is
  * `lib/agent.ts` (LLM tool loop when the daemon has a key, deterministic commands
- * when it does not — the pill in the composer names which one answered). The view
+ * when it does not — the toolbar pill names which one answered). The view
  * itself only renders blocks and keeps the thread: every number a block shows came
  * off the wire, the same D4 rule Recall runs under.
  *
@@ -32,9 +32,9 @@ interface Turn {
   blocks: AgentBlock[];
 }
 
-function loadThread(): Turn[] {
+function loadThread(namespace: string): Turn[] {
   try {
-    const raw = localStorage.getItem(THREAD_KEY);
+    const raw = localStorage.getItem(`${THREAD_KEY}:${namespace}`);
     if (raw === null) return [];
     const parsed = JSON.parse(raw) as { role?: string; blocks?: unknown }[];
     if (!Array.isArray(parsed)) return [];
@@ -47,9 +47,9 @@ function loadThread(): Turn[] {
   }
 }
 
-function saveThread(turns: Turn[]): void {
+function saveThread(namespace: string, turns: Turn[]): void {
   try {
-    localStorage.setItem(THREAD_KEY, JSON.stringify(turns.slice(-THREAD_LIMIT)));
+    localStorage.setItem(`${THREAD_KEY}:${namespace}`, JSON.stringify(turns.slice(-THREAD_LIMIT)));
   } catch {
     // A full or blocked storage must not take the conversation down with it.
   }
@@ -63,7 +63,7 @@ const INTRO: Turn[] = [
     blocks: [
       {
         kind: 'text',
-        text: '这是你自己的记忆库。可以问它(直接打字即检索),也可以让它记住——写入门会照常把关,被拒绝时给出原因。',
+        text: 'Ask your memory a question, save a fact, or request a project brief. Every write uses the normal curation gate, and every answer shows its supporting results.',
       },
     ],
   },
@@ -181,7 +181,7 @@ function Hits({ result }: { result: SearchResult }) {
     const floor = result.diagnostics?.threshold;
     return (
       <div className="empty" style={{ textAlign: 'left', maxWidth: 620 }}>
-        没有越线的结果——空是设计好的答案,不是故障。
+        No results passed the relevance floor. An empty answer is valid, not a failure.
         {floor !== undefined ? <span className="mono"> floor {score3(floor)}.</span> : null}
       </div>
     );
@@ -196,7 +196,7 @@ function Hits({ result }: { result: SearchResult }) {
       <div className="hit" style={{ padding: '8px 14px' }}>
         <div className="legend">
           <span>
-            预算 {result.tokensUsed} tokens{result.truncated ? ' · truncated' : ''}
+            Budget: {result.tokensUsed} tokens{result.truncated ? ' · truncated' : ''}
           </span>
         </div>
       </div>
@@ -212,7 +212,7 @@ function Saved({ memory }: { memory: Memory }) {
     >
       <div className="row" style={{ gap: 8, fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--ok)' }}>
         <IconCheck size={13} />
-        <span>已存入 {memory.namespace}</span>
+        <span>Saved to {memory.namespace}</span>
       </div>
       <p style={{ fontSize: 13, lineHeight: 1.65, color: 'var(--fg)', overflowWrap: 'anywhere' }}>{memory.text}</p>
       <div className="legend">
@@ -247,7 +247,7 @@ function Thinking(): ReactNode {
   // SMIL, not a spinner and not a CSS keyframe (the project's own motion ban):
   // three dots breathing opacity, same trick the other views' skeletons use.
   return (
-    <div className="step" aria-label="正在思考">
+    <div className="step" aria-label="Agent is working">
       {[0, 1, 2].map((i) => (
         <svg key={i} width={5} height={5} viewBox="0 0 5 5" aria-hidden="true">
           <circle cx="2.5" cy="2.5" r="2.5" fill="var(--faint)">
@@ -255,72 +255,92 @@ function Thinking(): ReactNode {
           </circle>
         </svg>
       ))}
-      <span style={{ color: 'var(--faint)' }}>正在工作…</span>
+      <span style={{ color: 'var(--faint)' }}>Working…</span>
     </div>
   );
 }
 
 export default function AgentView({ namespace }: { namespace: string }) {
-  const [turns, setTurns] = useState<Turn[]>([]);
+  const [turns, setTurns] = useState<Turn[]>(INTRO);
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<AgentStatus | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [lastAttempt, setLastAttempt] = useState('');
+  const [showLatest, setShowLatest] = useState(false);
   const idRef = useRef(0);
   const scroller = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const busyRef = useRef(false);
+  const requestRef = useRef(0);
+  const stickRef = useRef(true);
 
-  // One thread per namespace: switching partitions mid-transcript would put answers
-  // from one partition under questions from another.
   useEffect(() => {
-    setTurns(loadThread().length === 0 ? INTRO : loadThread());
+    requestRef.current += 1;
+    busyRef.current = false;
+    setBusy(false);
+    setError(null);
+    const restored = loadThread(namespace);
+    idRef.current = restored.length;
+    setTurns(restored.length === 0 ? INTRO : restored);
     setStatus(null);
+    stickRef.current = true;
     void preflight().then(setStatus).catch(() => {});
   }, [namespace]);
 
   useEffect(() => {
-    saveThread(turns.filter((t) => t.id !== -1));
-  }, [turns]);
+    saveThread(namespace, turns.filter((t) => t.id !== -1));
+  }, [namespace, turns]);
 
   useEffect(() => {
     const el = scroller.current;
-    if (el) el.scrollTop = el.scrollHeight;
+    if (el && stickRef.current) el.scrollTop = el.scrollHeight;
   }, [turns, busy]);
 
-  const autosize = useCallback(() => {
+  useEffect(() => {
     const el = inputRef.current;
     if (el === null) return;
     el.style.height = 'auto';
-    el.style.height = `${Math.min(el.scrollHeight, 140)}px`;
-  }, []);
+    el.style.height = `${Math.min(el.scrollHeight, 180)}px`;
+  }, [input]);
 
   const send = useCallback(
-    async (text: string) => {
+    async (text: string, echo = true) => {
       const trimmed = text.trim();
-      if (trimmed === '' || busyRef.current) return;
+      if (trimmed === '' || (busyRef.current && echo)) return;
+      const request = ++requestRef.current;
       busyRef.current = true;
       setError(null);
+      setLastAttempt(trimmed);
       setBusy(true);
-      const userTurn: Turn = { id: idRef.current++, role: 'user', blocks: [{ kind: 'text', text: trimmed }] };
-      setTurns((prev) => [...prev, userTurn]);
+      const history = turns.flatMap((turn) => {
+        const content = turn.blocks.filter((b) => b.kind === 'text').map((b) => b.text).join('\n');
+        return content === '' ? [] : [{ role: turn.role === 'agent' ? 'assistant' as const : 'user' as const, content }];
+      });
+      if (echo) {
+        const userTurn: Turn = { id: idRef.current++, role: 'user', blocks: [{ kind: 'text', text: trimmed }] };
+        setTurns((prev) => [...prev, userTurn]);
+        stickRef.current = true;
+      }
       setInput('');
-      if (inputRef.current !== null) inputRef.current.style.height = 'auto';
       try {
-        const result = await respond(trimmed, namespace);
+        const result = await respond(trimmed, namespace, history);
+        if (request !== requestRef.current) return;
         setTurns((prev) => [...prev, { id: idRef.current++, role: 'agent', blocks: result.blocks }]);
       } catch (e) {
-        setError(e instanceof Error ? e.message : String(e));
+        if (request === requestRef.current) setError(e instanceof Error ? e.message : String(e));
       } finally {
-        busyRef.current = false;
-        setBusy(false);
+        if (request === requestRef.current) {
+          busyRef.current = false;
+          setBusy(false);
+        }
       }
     },
-    [namespace],
+    [namespace, turns],
   );
 
   function onKeyDown(e: React.KeyboardEvent<HTMLTextAreaElement>): void {
-    if (e.key === 'Enter' && !e.shiftKey) {
+    if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
       e.preventDefault();
       void send(input);
     }
@@ -329,99 +349,85 @@ export default function AgentView({ namespace }: { namespace: string }) {
   const canSend = input.trim() !== '' && !busy;
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 0 }}>
-      <div
-        ref={scroller}
-        style={{ maxHeight: 'calc(100vh - 300px)', minHeight: 320, overflowY: 'auto', paddingRight: 4 }}
-      >
-        <div className="thread" role="log" aria-live="polite" aria-label="Agent 对话">
-          {turns.map((t) =>
-            t.role === 'user' ? (
-              <div key={t.id} className="msg-user">
-                {t.blocks.map((b, i) => (b.kind === 'text' ? <span key={i}>{b.text}</span> : null))}
-              </div>
-            ) : (
-              <div key={t.id} className="msg-agent">
-                <div className="agent-ava" aria-hidden="true" />
-                <div className="agent-body">
-                  <div className="agent-name-row">
-                    <span className="agent-name">open-memory</span>
-                    <span className="chip">{status?.llm ? `agent · ${status.model ?? 'llm'}` : 'local · 确定性'}</span>
-                  </div>
-                  <Blocks blocks={t.blocks} />
-                </div>
-              </div>
-            ),
-          )}
-          {busy ? (
-            <div className="msg-agent">
-              <div className="agent-ava" aria-hidden="true" />
-              <div className="agent-body">
-                <Thinking />
-              </div>
-            </div>
-          ) : null}
-        </div>
+    <div className="agent-view">
+      <div className="agent-toolbar">
+        <h2>Agent</h2>
+        <span className="chip">{status?.llm ? `llm · ${status.model ?? 'configured'}` : 'local · deterministic'}</span>
+        <button type="button" className="ghost" onClick={() => {
+          requestRef.current += 1;
+          busyRef.current = false;
+          setBusy(false);
+          setError(null);
+          setTurns(INTRO);
+          stickRef.current = true;
+        }}>Clear thread</button>
       </div>
-
+      <div className="agent-scroll-wrap">
+        <div
+          ref={scroller}
+          className="agent-scroller"
+          onScroll={() => {
+            const el = scroller.current;
+            if (!el) return;
+            const near = el.scrollHeight - el.scrollTop - el.clientHeight < 90;
+            stickRef.current = near;
+            setShowLatest(!near);
+          }}
+        >
+          <div className={`thread${turns.length === 1 && turns[0]?.id === -1 && !busy ? ' thread-empty' : ''}`} role="log" aria-live="polite" aria-label="Agent conversation">
+            {turns.map((t) =>
+              t.role === 'user' ? (
+                <div key={t.id} className="msg-user">
+                  {t.blocks.map((b, i) => (b.kind === 'text' ? <span key={i}>{b.text}</span> : null))}
+                </div>
+              ) : (
+                <div key={t.id} className="msg-agent">
+                  <div className="agent-ava" aria-hidden="true" />
+                  <div className="agent-body">
+                    <div className="agent-name-row">
+                      <span className="agent-name">open-memory</span>
+                      <span className="chip">{status?.llm ? `agent · ${status.model ?? 'llm'}` : 'local · deterministic'}</span>
+                    </div>
+                    <Blocks blocks={t.blocks} />
+                  </div>
+                </div>
+              ),
+            )}
+            {busy ? <div className="msg-agent"><div className="agent-ava" aria-hidden="true" /><div className="agent-body"><Thinking /></div></div> : null}
+          </div>
+        </div>
+        {showLatest ? <button type="button" className="btn jump-latest" onClick={() => {
+          const el = scroller.current;
+          if (el) el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' });
+          stickRef.current = true;
+          setShowLatest(false);
+        }}>↓ Jump to latest</button> : null}
+      </div>
       {error !== null ? (
-        <div role="alert" className="mono" style={{ margin: '12px 0 0', fontSize: 12, color: 'var(--danger)' }}>
-          {error}
+        <div role="alert" className="agent-error">
+          <span>{error}</span>
+          <button type="button" className="ghost" disabled={busy} onClick={() => void send(lastAttempt, false)}>Retry</button>
         </div>
       ) : null}
 
-      <div className="row" style={{ gap: 6, flexWrap: 'wrap', margin: '14px 0 8px' }}>
-        {SUGGESTIONS.map((s) => (
-          <button key={s} type="button" className="chip" style={{ cursor: 'pointer', padding: '3px 10px' }} onClick={() => void send(s)}>
-            {s}
-          </button>
-        ))}
-      </div>
-
-      <form
-        className="composer"
-        onSubmit={(e) => {
-          e.preventDefault();
-          void send(input);
-        }}
-      >
-        <div className="composer-main">
+      <form className={`composer${busy ? ' is-busy' : ''}`} aria-busy={busy} onSubmit={(e) => { e.preventDefault(); void send(input); }}>
           <textarea
             ref={inputRef}
             value={input}
-            rows={1}
+            rows={2}
             spellCheck={false}
-            aria-label="对 Agent 说话"
-            placeholder="问记忆,或说「记住…」"
+            enterKeyHint="send"
+            aria-label="Message the Agent"
+            placeholder="Ask your memory…"
             maxLength={MAX_INPUT}
-            onChange={(e) => {
-              setInput(e.currentTarget.value);
-              autosize();
-            }}
+            onChange={(e) => setInput(e.currentTarget.value)}
             onKeyDown={onKeyDown}
           />
-        </div>
-        <div className="composer-bar">
-          <span className="chip" title={status?.llm ? '服务端有 key:走 LLM 工具循环' : '服务端无 key:本地确定性命令'}>
-            <span className={`tdot ${status?.llm ? 'procedural' : 'working'}`} aria-hidden="true" />
-            {status?.llm ? 'llm' : 'local'}
-          </span>
-          <span className="legend">
-            <span className="kbd">⇧↵</span> 换行
-            <span className="kbd" style={{ marginLeft: 6 }}>
-              ↵
-            </span>
-            发送
-          </span>
-          <span className="spacer" style={{ flex: 1 }} />
-          <span className={`composer-count${input.length > 0 ? ' has' : ''}`}>
-            {input.length} / {MAX_INPUT}
-          </span>
-          <button type="submit" className="send" disabled={!canSend} aria-label="发送">
-            <IconArrowUp size={15} />
+          <button type="submit" className="send" disabled={!canSend} aria-label={busy ? 'Working' : 'Send message'} title={busy ? 'Working…' : 'Send (Enter)'}>
+            <span className="send-label">{busy ? '…' : 'Send'}</span>
+            <IconArrowUp size={14} />
           </button>
-        </div>
-      </form>
+        </form>
     </div>
   );
 }

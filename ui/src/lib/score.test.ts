@@ -8,6 +8,8 @@ const explain: ScoreBreakdown = {
   recency: 0.4,
   strength: 0.5,
   pinBoost: 0,
+  ruleBoost: 0,
+  junkPenalty: 0,
   weighted: { vector: 0, bm25: 0.54, recency: 0.1, strength: 0.075 },
   final: 0.715,
 };

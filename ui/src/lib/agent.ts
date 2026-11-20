@@ -25,13 +25,6 @@ export interface AgentTurnBlocks {
   blocks: AgentBlock[];
 }
 
-export const SUGGESTIONS: readonly string[] = [
-  "帮我记住:daemon 只能绑定 127.0.0.1",
-  "还记得我们为什么把底线降到 0.35 吗?",
-  "概要",
-  "统计",
-];
-
 let statusCache: AgentStatus | null = null;
 
 /** One read of /agent/status per session; the pill and the dispatch both want it. */
@@ -57,23 +50,23 @@ function curationOf(e: unknown): { title: string; advice: string } | null {
 }
 
 const REMEMBER_RE = /^(?:请|帮我|give me a hand,)?\s*(?:记住|記住|记一下|存一下|remember)\s*[:：,，]?\s*/i;
-const BRIEF_RE = /^(?:请|帮我)?\s*(?:概要|摘要|总结|brief)\s*[:：]?\s*/i;
+const BRIEF_RE = /^(?:请|帮我)?\s*(?:概要|摘要|总结|brief|project brief)\s*[:：]?\s*$/i;
 const STATS_RE = /^(?:统计|stats)\s*$/i;
 
-async function llmTurn(input: string, namespace: string): Promise<AgentTurnBlocks | null> {
-  const status = await preflight();
-  if (status === null || !status.llm) return null;
-  const messages: AgentChatMessage[] = [{ role: "user", content: input }];
+async function llmTurn(input: string, namespace: string, history: AgentChatMessage[]): Promise<AgentTurnBlocks | null> {
+    const status = await preflight();
+    if (status === null || !status.llm) return null;
+    const messages: AgentChatMessage[] = [...history.slice(-23), { role: "user", content: input }];
   try {
     const r = await api.agentChat({ messages, namespace });
     const blocks: AgentBlock[] = [];
     if (r.trace.length > 0) blocks.push({ kind: "trace", steps: r.trace, model: r.model });
-    blocks.push({ kind: "text", text: r.reply === "" ? "(模型没有返回内容)" : r.reply });
+    blocks.push({ kind: "text", text: r.reply === "" ? "(The model returned no content)" : r.reply });
     return { blocks };
   } catch (e) {
     const status401 = typeof e === "object" && e !== null && "status" in e && (e as { status: number }).status;
     if (status401 === 501) return null; // key vanished between status and chat — go local
-    return { blocks: [{ kind: "error", text: `LLM 模式失败,本地模式同样可用。${errText(e)}` }] };
+    return { blocks: [{ kind: "error", text: `LLM mode failed. You can retry, or continue in local mode. ${errText(e)}` }] };
   }
 }
 
@@ -82,14 +75,14 @@ async function localTurn(input: string, namespace: string): Promise<AgentTurnBlo
   if (remember !== null) {
     const text = input.slice(remember[0].length).trim();
     if (text === "") {
-      return { blocks: [{ kind: "text", text: "要记住的内容写在「记住:」后面——比如:记住 daemon 只能绑定 127.0.0.1。" }] };
+      return { blocks: [{ kind: "text", text: "Add the content after “Remember:”, for example: Remember: the daemon only binds to 127.0.0.1." }] };
     }
     try {
       const memory = await api.create({ namespace, type: "semantic", text, source: "agent-chat" });
       return {
         blocks: [
           { kind: "saved", memory },
-          { kind: "text", text: `已存入 ${namespace}。它现在可以被检索,也会参与写入时的近邻比对。` },
+          { kind: "text", text: `Saved to ${namespace}. It is now searchable and participates in write-time neighbor checks.` },
         ],
       };
     } catch (e) {
@@ -123,7 +116,7 @@ async function localTurn(input: string, namespace: string): Promise<AgentTurnBlo
     const result = await api.search({ query: input, namespace, k: 5, threshold: 0.35 });
     return {
       blocks: [
-        { kind: "text", text: `在 ${namespace} 里找到 ${result.memories.length} 条:` },
+        { kind: "text", text: `Found ${result.memories.length} memor${result.memories.length === 1 ? "y" : "ies"} in ${namespace}:` },
         { kind: "hits", result, query: input },
       ],
     };
@@ -133,8 +126,12 @@ async function localTurn(input: string, namespace: string): Promise<AgentTurnBlo
 }
 
 /** One console turn: LLM when the daemon has a key, deterministic otherwise. */
-export async function respond(input: string, namespace: string): Promise<AgentTurnBlocks> {
-  const viaLlm = await llmTurn(input, namespace);
+export async function respond(input: string, namespace: string, history: AgentChatMessage[] = []): Promise<AgentTurnBlocks> {
+  const viaLlm = await llmTurn(input, namespace, history);
   if (viaLlm !== null) return viaLlm;
   return localTurn(input, namespace);
+}
+
+export function resetAgentStatusCache(): void {
+  statusCache = null;
 }

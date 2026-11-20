@@ -25,7 +25,7 @@ Two doors, pick either (or both):
 
 Then use your agent normally for a day or two. That's the whole setup.
 
-## What we want you to test (three questions, one week)
+## What we want you to test (four questions, one week)
 
 1. **Install friction.** Where did you get stuck? Every dead end matters more than any feature.
 2. **Recall quality.** After a few days, ask the agent things like *"what did we decide about X
@@ -33,6 +33,9 @@ Then use your agent normally for a day or two. That's the whole setup.
    --explain` shows the score decomposition for any hit.
 3. **Token bill.** The brief/recall path carries a hard budget (`MEMORY_BUDGET_TOKENS`). Does
    context stay small? Compare against whatever you did before.
+4. **Console feel.** In the Agent view, does the conversation stay centered, does typing feel
+   immediate, and does the compact Send control read clearly? The chat layout and prompt composer
+   are still moving between prereleases; `ui/agent-mock.html` is a fixture-only preview.
 
 ## When something looks wrong
 
@@ -52,8 +55,9 @@ bug report is three lines: **what you asked / what came back / what you expected
 - One daemon per OS account, one principal key; a second local process cannot read another
   account's partitions by naming them. Processes under the *same* OS account are trusted — this
   is a local-first store, not a sandbox, and the boundary is written down rather than implied.
-- Prereleases may still move the HTTP and MCP surfaces between builds; the on-disk format will
-  not.
+- Prereleases may still move the HTTP, MCP, and console UI surfaces between builds; the Agent
+  view's chat layout, prompt composer, and Send control are still being refined. The on-disk format
+  will not.
 - The default hash embedder works offline but ranks weaker than a real embedding provider
   (`OPENAI_API_KEY` or a keyless local endpoint like Ollama/LM Studio via `OPENAI_BASE_URL`).
 - The scheduled maintenance pass (`MEMORY_MAINTAIN_HOURS`, default 24h) only archives — it can

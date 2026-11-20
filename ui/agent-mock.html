@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Open Memory — Agent interaction mock</title>
+  <style>
+    :root { color-scheme: dark; --bg:#0d0d0e; --panel:#131315; --panel2:#1a1a1d; --line:#303036; --fg:#ececee; --dim:#9a9aa3; --faint:#777880; --danger:#f47067; --ring:0 0 0 3px rgba(236,236,238,.07); --shadow:0 16px 40px -28px rgba(0,0,0,.8); --motion:150ms cubic-bezier(.2,.8,.2,1); --radius:12px; font:14px/1.6 system-ui,sans-serif; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--bg); color:var(--fg); }
+    button, textarea, select { font:inherit; }
+    button, select { color:var(--fg); background:var(--panel); border:1px solid var(--line); border-radius:7px; }
+    button { padding:6px 11px; cursor:pointer; }
+    button:hover { background:var(--panel2); }
+    button:focus-visible, textarea:focus-visible, select:focus-visible { outline:2px solid var(--fg); outline-offset:2px; }
+    button:disabled { opacity:.45; cursor:default; }
+    .mock-note { padding:7px 16px; color:var(--dim); background:var(--panel2); border-bottom:1px solid var(--line); font-size:12px; }
+    .shell { display:grid; grid-template-columns:210px minmax(0,1fr); min-height:calc(100dvh - 32px); }
+    .rail { position:sticky; top:0; height:calc(100dvh - 32px); padding:18px 12px; border-right:1px solid var(--line); background:var(--panel); }
+    .brand { font-weight:650; margin:0 8px 28px; }
+    .rail a { display:block; padding:7px 10px; border-radius:7px; color:var(--dim); text-decoration:none; }
+    .rail a.active { color:var(--fg); background:var(--panel2); }
+    .content { min-width:0; max-width:1160px; width:100%; height:calc(100dvh - 32px); display:flex; flex-direction:column; margin-inline:auto; padding:18px 28px 20px; }
+    header { display:flex; gap:12px; align-items:center; flex:0 0 auto; width:min(100%,880px); margin-inline:auto; padding-bottom:16px; margin-bottom:20px; border-bottom:1px solid var(--line); }
+    header strong { margin-right:auto; }
+    header select { padding:5px 8px; }
+    .agent { position:relative; flex:1 1 auto; min-height:0; width:min(100%,880px); max-width:880px; margin-inline:auto; display:flex; flex-direction:column; }
+    .toolbar { display:flex; align-items:center; gap:8px; width:min(100%,760px); margin-inline:auto; padding-bottom:12px; }
+    .toolbar h1 { font-size:17px; margin:0 auto 0 0; }
+    .chip { display:inline-flex; align-items:center; border:1px solid var(--line); border-radius:6px; padding:1px 7px; color:var(--dim); font:11px ui-monospace,monospace; }
+    .thread { position:relative; flex:1; min-height:0; width:min(100%,760px); margin-inline:auto; overflow-y:auto; overscroll-behavior:contain; padding:8px 16px 20px; }
+        .thread.empty { justify-content:center; }
+    .turn { display:grid; grid-template-columns:26px minmax(0,1fr); gap:12px; width:100%; max-width:760px; margin:0 auto 26px; }
+    .turn.user { display:block; width:auto; margin-left:auto; max-width:min(78%,620px); padding:10px 15px; border:1px solid var(--line); border-radius:16px 16px 5px 16px; background:var(--panel2); }
+    .avatar { width:24px; height:24px; border-radius:7px; background:var(--fg); }
+    .agent-name { font-size:12px; font-weight:650; margin-bottom:8px; }
+    .agent-text { max-width:64ch; margin:0 0 10px; }
+        .turn.intro { max-width:600px; }
+        .turn.intro .agent-text { font-size:16px; }
+    .card { border:1px solid var(--line); border-radius:var(--radius); padding:12px 14px; margin-top:10px; max-width:650px; }
+    .hit + .hit { border-top:1px solid var(--line); margin-top:12px; padding-top:12px; }
+    .meta { display:flex; flex-wrap:wrap; gap:10px; color:var(--faint); font:11px ui-monospace,monospace; }
+    .trace { margin-top:10px; border-left:1px solid var(--line); padding-left:12px; color:var(--dim); font:11px/1.8 ui-monospace,monospace; }
+    .thinking { color:var(--dim); }
+    .error { color:var(--danger); padding:8px 0; }
+    .latest { position:absolute; z-index:3; left:50%; transform:translateX(-50%); bottom:8px; background:var(--fg); color:var(--bg); }
+    .composer { width:min(100%,760px); margin-inline:auto; display:flex; align-items:flex-end; gap:12px; border:1px solid var(--line); border-radius:16px; background:var(--panel); padding:8px 8px 8px 16px; box-shadow:var(--shadow); transition:border-color var(--motion),box-shadow var(--motion),background-color var(--motion); }
+    .composer:hover { border-color:var(--dim); }
+    .composer:focus-within { border-color:var(--dim); box-shadow:var(--shadow),0 0 0 2px var(--line); outline:none; }
+    .composer.is-busy { background:var(--panel2); border-color:var(--dim); }
+    textarea { display:block; flex:1 1 auto; min-width:0; min-height:56px; max-height:180px; resize:none; overflow-y:auto; padding:12px 0; color:var(--fg); background:transparent; border:0; font:inherit; font-size:15px; line-height:1.625; }
+    textarea::placeholder { color:var(--faint); opacity:.6; }
+    textarea:focus { outline:none; }
+    .send { display:inline-flex; align-items:center; justify-content:center; gap:6px; min-width:76px; height:34px; margin-bottom:2px; padding:0 10px; border:0; border-radius:10px; color:var(--bg); background:var(--fg); font:inherit; font-size:12px; font-weight:600; cursor:pointer; box-shadow:var(--shadow); transition:transform var(--motion),box-shadow var(--motion),background-color var(--motion),color var(--motion); }
+    .send-label { line-height:1; white-space:nowrap; }
+    .send [aria-hidden="true"] { font-size:14px; line-height:1; }
+    .send:hover:not(:disabled) { transform:translateY(-1px); box-shadow:0 4px 14px -6px rgba(0,0,0,.55); }
+    .send:active:not(:disabled) { transform:translateY(0) scale(.98); box-shadow:var(--shadow); }
+    .send:disabled { background:var(--panel2); color:var(--dim); box-shadow:none; opacity:1; cursor:default; transform:none; }
+    .composer.is-busy .send { background:var(--panel2); color:var(--dim); box-shadow:none; }
+    .empty { color:var(--dim); padding:50px 0; }
+    @media (max-width:700px) {
+      .shell { display:block; }
+      .rail { position:static; width:100%; height:auto; display:flex; gap:4px; overflow-x:auto; padding:8px; border-right:0; border-bottom:1px solid var(--line); }
+      .brand { display:none; }
+      .rail a { white-space:nowrap; }
+      .content { padding:12px; }
+      header { flex-wrap:wrap; margin-bottom:8px; }
+      header strong { width:100%; }
+      .agent { min-height:360px; }
+      .turn.user { max-width:92%; }
+      .composer { padding:8px 8px 8px 12px; border-radius:16px; gap:8px; }
+      textarea { font-size:14px; line-height:1.55; min-height:48px; padding:10px 0; }
+      .send { min-width:68px; height:32px; padding:0 8px; font-size:11px; }
+    }
+    @media (prefers-reduced-motion:reduce) { *,*::before,*::after { scroll-behavior:auto!important; transition:none!important; } }
+  </style>
+</head>
+<body>
+  <div class="mock-note">Interaction mock · fixture data only · no network requests or memory writes</div>
+  <div class="shell">
+    <nav class="rail" aria-label="Views"><div class="brand">open-memory <span class="chip">beta</span></div><a class="active" href="#agent">Agent</a><a href="#recall">Recall</a><a href="#memories">Memories</a><a href="#sessions">Sessions</a><a href="#graph">Graph</a><a href="#stats">Stats</a><a href="#settings">Settings</a></nav>
+    <main class="content">
+      <header><strong>Memory workspace</strong><label>Namespace <select id="namespace"><option>default:default</option><option>project:open-memory</option></select></label><span class="chip">api v0.4.0</span></header>
+      <section class="agent" aria-label="Agent conversation mock">
+        <div class="toolbar"><h1>Agent</h1><span class="chip">local · deterministic</span><button id="clear">Clear thread</button></div>
+        <div class="thread" id="thread" role="log" aria-live="polite" aria-label="Conversation"></div>
+        <button class="latest" id="latest" hidden>↓ Jump to latest</button>
+        <form class="composer" id="composer" aria-busy="false">
+            <textarea id="input" rows="2" maxlength="2000" spellcheck="false" enterkeyhint="send" aria-label="Message the Agent" placeholder="Ask your memory…"></textarea>
+          <button class="send" id="send" type="submit" disabled aria-label="Send message" title="Send (Enter)"><span class="send-label">Send</span> <span aria-hidden="true">↑</span></button>
+          </form>
+      </section>
+    </main>
+  </div>
+  <script>
+    const thread = document.querySelector('#thread');
+    const input = document.querySelector('#input');
+    const composer = document.querySelector('#composer');
+    const send = document.querySelector('#send');
+    const sendLabel = document.querySelector('.send-label');
+    const latest = document.querySelector('#latest');
+    let busy = false;
+    const turns = new Map();
+    const intro = () => [{role:'agent',empty:true,html:'<div class="agent-name">open-memory</div><p class="agent-text">Ask your memory a question, save a fact, or request a project brief. I’ll show the results and tool activity behind each answer.</p>'}];
+    turns.set('default:default', intro());
+    const escapeHtml = s => s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const nearBottom = () => thread.scrollHeight - thread.scrollTop - thread.clientHeight < 90;
+    function sizeInput() { input.style.height='auto'; input.style.height=Math.min(input.scrollHeight,180)+'px'; }
+    function updateComposer() {
+      send.disabled = !input.value.trim() || busy;
+      sendLabel.textContent = busy ? '…' : 'Send';
+        send.setAttribute('aria-label', busy ? 'Working' : 'Send message');
+        send.title = busy ? 'Working…' : 'Send (Enter)';
+      composer.classList.toggle('is-busy', busy);
+      composer.setAttribute('aria-busy', String(busy));
+      }
+      function render(force=false) {
+        const stick = force || nearBottom();
+      const current = turns.get(document.querySelector('#namespace').value);
+        thread.className = `thread${!busy && current.length===1 && current[0].empty ? ' empty' : ''}`;
+        thread.innerHTML = current.map(t => t.role==='user' ? `<div class="turn user">${escapeHtml(t.text)}</div>` : `<div class="turn${t.empty?' intro':''}"><div class="avatar"></div><div>${t.html}</div></div>`).join('') + (busy ? '<div class="turn"><div class="avatar"></div><div><div class="agent-name">open-memory</div><div class="thinking">Working… searching memory and checking results</div></div></div>' : '');
+        if (stick) requestAnimationFrame(() => { thread.scrollTop=thread.scrollHeight; latest.hidden=true; });
+      else latest.hidden=false;
+      updateComposer();
+      }
+    function answer(text) {
+      if (/remember|记住/i.test(text)) return '<div class="agent-name">open-memory</div><p class="agent-text">Saved to this namespace. The memory passed through the normal write and curation path.</p><div class="card"><div class="meta"><span>✓ SAVED</span><span>semantic</span><span>fixture-01</span></div><p>'+escapeHtml(text.replace(/^remember:?\s*/i,''))+'</p></div>';
+      if (/brief|概要/i.test(text)) return '<div class="agent-name">open-memory</div><p class="agent-text">Here is the current project brief.</p><div class="card"><b>Conventions</b><p>Keep retrieval explainable and all memory data local.</p><div class="meta"><span>184 / 600 tokens</span></div></div>';
+      if (/stats|统计/i.test(text)) return '<div class="agent-name">open-memory</div><div class="card"><b>128 memories</b><div class="meta"><span>episodic 42</span><span>semantic 61</span><span>procedural 19</span><span>working 6</span></div></div>';
+      return '<div class="agent-name">open-memory</div><p class="agent-text">I found 2 relevant memories.</p><div class="trace">worked · 1 step · memory_search<br>01 memory_search · 2 hits above floor 0.350</div><div class="card"><div class="hit"><div class="meta"><span>SEMANTIC</span><span>score 0.842</span></div><p>The relevance floor was lowered to 0.35 so exact matches remain reachable with the default hash embedder.</p></div><div class="hit"><div class="meta"><span>DECISION</span><span>score 0.731</span></div><p>An empty result is allowed: the floor measures relevance, not the combined score.</p></div><div class="meta"><span>412 tokens used</span></div></div>';
+    }
+    function submit(text) {
+      text=text.trim(); if (!text || busy) return;
+      busy=true;
+      const ns=document.querySelector('#namespace').value;
+      turns.get(ns).push({role:'user',text});
+      input.value=''; sizeInput(); updateComposer(); render(true);
+      setTimeout(() => { if (!turns.has(ns)) return; turns.get(ns).push({role:'agent',html:answer(text)}); busy=false; updateComposer(); render(); },650);
+    }
+    document.querySelector('#composer').addEventListener('submit', e => { e.preventDefault(); submit(input.value); });
+    input.addEventListener('input', () => { sizeInput(); updateComposer(); });
+    input.addEventListener('keydown', e => {
+      if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();submit(input.value);}
+      });
+
+    document.querySelector('#clear').addEventListener('click', () => { turns.set(document.querySelector('#namespace').value,intro()); input.value=''; sizeInput(); updateComposer(); render(true); });
+    document.querySelector('#namespace').addEventListener('change', e => { if(!turns.has(e.target.value)) turns.set(e.target.value,intro()); input.value=''; sizeInput(); updateComposer(); render(true); });
+    thread.addEventListener('scroll', () => { if(nearBottom()) latest.hidden=true; });
+    latest.addEventListener('click', () => { thread.scrollTo({top:thread.scrollHeight,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'}); latest.hidden=true; });
+    sizeInput();
+    updateComposer();
+    render(true);
+  </script>
+</body>
+</html>

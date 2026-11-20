@@ -146,7 +146,7 @@ export default function App() {
         </div>
       </nav>
 
-      <div className="content">
+      <div className={`content${route.view === 'agent' ? ' content-agent' : ''}`}>
         <header className="header">
           <div className="field">
             <span>namespace</span>

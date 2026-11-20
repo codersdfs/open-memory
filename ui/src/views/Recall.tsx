@@ -126,6 +126,11 @@ export default function RecallView({ namespace }: { namespace: string }) {
   const { params, setParams } = useRoute();
 
   const query = params.get('q') ?? '';
+  const [draft, setDraft] = useState(query);
+
+  useEffect(() => {
+    setDraft(query);
+  }, [query]);
   const typeFilter = typeParam(params.get('t'));
   const k = numParam(params, 'k', 5, 1, 20);
   const threshold = numParam(params, 'th', DEFAULT_FLOOR, 0, 1);
@@ -144,10 +149,11 @@ export default function RecallView({ namespace }: { namespace: string }) {
   // A ref keeps the document-level listener stable without re-registering it per keystroke.
   const submitRef = useRef<() => void>(() => {});
   useEffect(() => {
-    submitRef.current = () => {
-      setSubmitted(query);
-      setRun((r) => r + 1);
-    };
+submitRef.current = () => {
+        setParams({ q: draft === '' ? undefined : draft });
+        setSubmitted(draft);
+        setRun((r) => r + 1);
+      };
   });
 
   // D6 — `/` focuses the search field, `Cmd`/`Ctrl`+`Enter` submits. Keys typed inside a
@@ -231,11 +237,11 @@ export default function RecallView({ namespace }: { namespace: string }) {
         <IconSearch size={14} />
         <input
           id={QUERY_ID}
-          value={query}
+          value={draft}
           spellCheck={false}
           aria-label="Query"
           placeholder="search memory…"
-          onChange={(e) => setParams({ q: e.currentTarget.value === '' ? undefined : e.currentTarget.value })}
+          onChange={(e) => setDraft(e.currentTarget.value)}
         />
         <KeyboardHint keys={['⌘', '↵']} />
       </form>

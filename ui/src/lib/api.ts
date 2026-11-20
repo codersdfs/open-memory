@@ -47,12 +47,15 @@ export interface Memory {
 
 /** src/core/types.ts:109-117 ScoreBreakdown — present only when `explain` was asked for. */
 export interface ScoreBreakdown {
+  /** Promoted-rule ordering lift, and the sank applied to a curation-demoted row. */
+  ruleBoost?: number;
+  junkPenalty?: number;
   vector: number;
   bm25: number;
   recency: number;
   strength: number;
   pinBoost: number;
-  weighted: { vector: number; bm25: number; recency: number; strength: number };
+  weighted: { vector: number; bm25: number; recency: number; strength: number; entity?: number };
   final: number;
 }
 

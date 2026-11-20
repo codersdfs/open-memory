@@ -11,6 +11,7 @@
   --radius-lg: 14px;
   --motion: 150ms cubic-bezier(.2, .8, .2, 1);
   --motion-slow: 220ms cubic-bezier(.2, .8, .2, 1);
+  --motion-distance: 1px;
   --font-ui: ui-sans-serif, system-ui, "Segoe UI", "SF Pro Text", Helvetica, Arial, sans-serif;
   --font-mono: ui-monospace, "Cascadia Code", "SF Mono", "JetBrains Mono", Consolas, monospace;
   --font-serif: "Iowan Old Style", "Newsreader", Georgia, serif;
