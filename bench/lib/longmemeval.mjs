@@ -128,7 +128,7 @@ export function selectSample(questions, { seed = 20261120, perAbility = 20, limi
   buckets.set("information-extraction", ieRoundRobin);
 
   const deficits = [];
-  const ordered = [];
+  const taken = [];
   for (const ability of LME_ABILITIES) {
     // IE is already in round-robin order (each subtype hash-sorted). Sorting the
     // interleaved list again would let one subtype fill the bucket.
@@ -139,16 +139,30 @@ export function selectSample(questions, { seed = 20261120, perAbility = 20, limi
     if (take.length < perAbility) {
       deficits.push({ ability, requested: perAbility, available: take.length });
     }
-    ordered.push(...take);
+    taken.push(take);
   }
 
-  const selected = cap === Infinity ? ordered : ordered.slice(0, cap);
+  // A cap takes one per ability at a time: slicing the ability-ordered list would
+  // hand a smoke run 4 information-extraction questions and nothing else.
+  let selected = taken.flat();
+  if (cap !== Infinity && cap < selected.length) {
+    selected = [];
+    for (let i = 0; selected.length < cap; i += 1) {
+      const before = selected.length;
+      for (const take of taken) {
+        if (i < take.length && selected.length < cap) selected.push(take[i]);
+      }
+      if (selected.length === before) break;
+    }
+  }
   const counts_by_ability = {};
   for (const ability of LME_ABILITIES) counts_by_ability[ability] = 0;
   const counts_by_type = {};
   for (const type of LME_TYPES) counts_by_type[type] = 0;
   for (const q of selected) {
     counts_by_ability[abilityOf(q)] += 1;
+    // An abstention row keeps its underlying type here; it is counted as its own
+    // ability above, so the two maps are different populations, not a double count.
     const type = lmeTypeOf(q);
     if (type in counts_by_type) counts_by_type[type] += 1;
   }
@@ -243,6 +257,26 @@ export function parseYesNo(text) {
 export function sessionIdFromSource(source) {
   const s = String(source ?? "");
   return s.startsWith("longmemeval:") ? s.slice("longmemeval:".length) : null;
+}
+
+/**
+ * Two accuracy denominators: `accuracy` over n (an error is wrong, the Phase 0
+ * convention) and `accuracy_answered` over the rows that produced a verdict.
+ * A flaky gateway must not improve a score by refusing to answer.
+ */
+export function scoreAccuracy(rows) {
+  const n = rows.length;
+  const errors = rows.filter((r) => r.error).length;
+  const answered = rows.filter((r) => !r.error && r.correct !== null && r.correct !== undefined);
+  const correct = answered.filter((r) => r.correct === true).length;
+  return {
+    n,
+    answered: answered.length,
+    correct,
+    errors,
+    accuracy: n ? correct / n : null,
+    accuracy_answered: answered.length ? correct / answered.length : null,
+  };
 }
 
 /**

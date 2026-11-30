@@ -18,6 +18,7 @@ import {
   judgePromptLongMemEval,
   parseYesNo,
   scoreEvidence,
+  scoreAccuracy,
   sessionIdFromSource,
 } from "./longmemeval.mjs";
 
@@ -84,11 +85,12 @@ const capped = selectSample(fixture, { perAbility: 3, limit: 4 });
 assert.equal(capped.selectedCount, 4);
 assert.deepEqual(
   capped.questions.map((q) => q.question_id),
-  first.questions.slice(0, 4).map((q) => q.question_id),
-  "limit caps after the ability selection",
+  [first.questions[0], first.questions[3], first.questions[6], first.questions[9]].map((q) => q.question_id),
+  "a short cap round-robins across abilities instead of taking a prefix",
 );
+assert.equal(new Set(capped.questions.map(abilityOf)).size, 4, "four different abilities under a cap of 4");
 assert.notEqual(capped.set_sha256, first.set_sha256);
-ok("limit caps after selection and changes the set hash");
+ok("limit caps round-robin across abilities, deterministically");
 
 const wide = selectSample(fixture, { perAbility: 20 });
 assert.equal(wide.deficits.length, LME_ABILITIES.length);
@@ -196,6 +198,23 @@ assert.equal(skipped.skipped, true);
 assert.equal(skipped.evAny, null);
 assert.equal(skipped.evAll, null);
 ok("scoreEvidence separates partial, full, miss and no-gold rows");
+
+// ---------- accuracy denominators ----------
+const scored = scoreAccuracy([
+  { correct: true, error: null },
+  { correct: false, error: null },
+  { correct: null, error: "judge timeout" },
+]);
+assert.equal(scored.n, 3);
+assert.equal(scored.answered, 2);
+assert.equal(scored.correct, 1);
+assert.equal(scored.errors, 1);
+assert.equal(scored.accuracy, 1 / 3, "an error counts as wrong in accuracy");
+assert.equal(scored.accuracy_answered, 1 / 2, "accuracy_answered excludes the error");
+const emptyScore = scoreAccuracy([]);
+assert.equal(emptyScore.accuracy, null);
+assert.equal(emptyScore.accuracy_answered, null);
+ok("scoreAccuracy counts errors wrong and reports both denominators");
 
 // ---------- constants ----------
 assert.match(LME_DATASET.sha256, /^[0-9a-f]{64}$/);

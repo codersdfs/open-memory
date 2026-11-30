@@ -493,7 +493,7 @@ const REDACT_KEYS = new Set([
   "accuracy_by_sample", "ingest", "sample", "sample_id", "sampleId",
   // A LongMemEval row's identity is its question id, the sessions that answer it and
   // the session ids in its haystack. Any one of those names the private question.
-  "question_id", "answer_session_ids", "sources", "session_id", "sessionId",
+  "question_id", "question_ids", "answer_session_ids", "sources", "session_id", "sessionId",
   "haystack_session_ids", "haystack_dates", "haystack_sessions", "question_type",
 ]);
 

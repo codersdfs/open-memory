@@ -197,6 +197,7 @@ try {
   const lmeReport = {
     rows: [{
       question_id: "q1", question_type: "multi-session", answer_session_ids: ["s1"],
+      question_ids: ["q2"],
       sources: ["longmemeval:s1"], haystack_dates: ["d"], haystack_sessions: [["x"]],
       haystack_session_ids: ["s1"], session_id: "s1",
     }],
@@ -204,7 +205,7 @@ try {
   };
   const lmeRedacted = redactRowsForHoldout(lmeReport);
   const lmeJson = JSON.stringify(lmeRedacted);
-  for (const leak of ["q1", "multi-session", "answer_session_ids", "haystack_", "longmemeval:s1"]) {
+  for (const leak of ["q1", "q2", "multi-session", "answer_session_ids", "haystack_", "longmemeval:s1"]) {
     assert.equal(lmeJson.includes(leak), false, `holdout leak: ${leak}`);
   }
   assert.equal(lmeRedacted.summary.evidence_summary.evAny, 1, "aggregate evidence stays");

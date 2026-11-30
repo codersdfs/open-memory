@@ -24,7 +24,7 @@ Phase 0 baseline, measured 2026-11-20 on `release/0.4.0-beta.2`:
 | code commit | `31577b5` |
 | artifact | `bench/results/phase0-baseline.json`, schema `phase0-baseline/1`, status `complete-with-errors` |
 | artifact commit / tag | `ab97ed6` / `v0.5.0-alpha.0` |
-| embeddings | NIM, 2048 dims (current default model `nvidia/nemotron-3-embed-1b`) |
+| embeddings | NIM, 2048 dims, Phase 0 model `nvidia/nemotron-3-embed-1b` (historical — now EOL/HTTP 410, so this baseline is not exactly reproducible; later runs use `NIM_EMBED_MODEL=nvidia/nemotron-3.5-embed-1b`) |
 | reader | `qwencloud-token-plan/deepseek-v4.1-flash-1017`, temperature 0, max 4000 tokens (8000 on an empty reply) |
 | judge | same model, temperature 0, max 200 tokens |
 | search | k = 5, budgetTokens = 800, threshold = 0.35 |
@@ -94,7 +94,7 @@ It spawns its own server on `EVHIT_PORT` (default 7433) with NIM embeddings.
 | multi-hop | 32 | 2 (6.25%) | 16 (50.0%) | 3 (9.4%) | 3.78 | — |
 | temporal | 37 | 32 (86.5%) | 32 (86.5%) | 3 (8.1%) | 3.57 | — |
 | open-domain | 13 | 3 (23.1%) | 6 (46.2%) | 0 | 3.85 | — |
-| single-hop | 70 | 58 (82.9%) | 58 (82.9%) | 24 (34.3%) | 3.64 | — |
+| single-hop | 70 | 58 (82.9%) | 58 (82.9%) | 24 (34.3%) | 3.53 | — |
 
 `all evidence` means every gold marker is in the context; `any evidence` means at
 least one; `string hit` means the gold answer string appears (the weakest signal).
@@ -149,7 +149,8 @@ generation prompt and an official yes/no judge.
 | reader | official non-CoT prompt, temperature 0, max 4000 (8000 on an empty reply) |
 | judge | official yes/no prompt, temperature 0, max 200 |
 | search | k = 5, budgetTokens = 800, threshold = 0.35, chunk 1000 |
-| embeddings | NIM 2048 (default); `--embedder hash` for an offline run |
+| reader context | the retrieved blocks only, not the full haystack |
+| embeddings | NIM 2048; `NIM_EMBED_MODEL=nvidia/nemotron-3.5-embed-1b` for new runs (the Phase 0 model is EOL and returns HTTP 410); `--embedder hash` for an offline run |
 
 ```bash
 node bench/run-longmemeval.mjs --download          # fetch + verify bytes and sha256
@@ -163,6 +164,27 @@ node bench/run-longmemeval.mjs --tag phase1-ret --retrieval-only
 `set_sha256`, so two releases can be compared on the identical slice. `--retrieval-only`
 skips reader and judge and reports evidence and retrieval cost, which is the part that
 does not drift when a model changes.
+
+**The reader is conditioned on the retrieved blocks only** — k 5, budget 800, about 3.5
+blocks per question, not the haystack. Published LongMemEval numbers condition the
+reader on the whole haystack. This ruler measures retrieval plus answer inside this
+project's production window, so it is retrieval-bounded and **not leaderboard-comparable**:
+a gap against a paper number can be a narrower window, not a worse memory.
+
+Accuracy is reported two ways, both in the artifact. `accuracy` is correct / n, with an
+error counted wrong — the Phase 0 convention. `accuracy_answered` is correct / answered,
+over rows that produced a verdict. They diverge only when the reader, judge or gateway
+fails; `errors` and `answered` sit beside them, and a run with errors should be read
+from both.
+
+`--limit` is a smoke-run cap applied after sampling. It takes one question per ability
+round-robin, so `--limit 4` exercises four different abilities rather than four
+information-extraction questions.
+
+`counts_by_ability` and `counts_by_type` are different populations, not a double count.
+An abstention question (`_abs`) counts under `abstention` in the first map and under its
+underlying question type in the second, so per-type accuracy mixes "answer it" and
+"abstain" rows while per-ability accuracy does not.
 
 100 questions, not the full 500, because each question ingests its own haystack and
 makes two model calls: the full set is a scheduled run, the 100-question slice is the
@@ -229,9 +251,11 @@ Holdout artifacts keep the same shape with rows, ids and paths removed.
 ## Limitations
 
 - **Embedding model drift.** The Phase 0 baseline used NIM
-  `nvidia/nemotron-3-embed-1b`; that model reaches end of life on 2026-11-23 and
-  returns HTTP 410 afterwards. A rerun needs a replacement model, and its numbers
-  will not be comparable to Phase 0 without re-baselining both sides.
+  `nvidia/nemotron-3-embed-1b`; that model reached end of life on 2026-11-23 and
+  returns HTTP 410, so the baseline is historical and not exactly reproducible. New
+  bench runs set `NIM_EMBED_MODEL=nvidia/nemotron-3.5-embed-1b` (2048 dims) in the
+  environment; the product's own default embedder is unchanged. Numbers from the two
+  models are not comparable without re-baselining both sides.
 - **Reader drift.** The reader and judge are a hosted model pinned by name, not by
   weights. A silent provider change moves every model-dependent number.
 - **Small slices are noisy.** conv-26 is 152 questions; per-category cells are tens of

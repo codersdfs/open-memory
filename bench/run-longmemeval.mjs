@@ -32,7 +32,7 @@ import {
 import {
   LME_DATASET, LME_ABILITIES, LME_TYPES, LME_READER_SYSTEM, LME_JUDGE_SYSTEM,
   abilityOf, lmeTypeOf, selectSample, buildSessionChunks, buildReaderPrompt,
-  judgePromptLongMemEval, parseYesNo, scoreEvidence, sessionIdFromSource,
+  judgePromptLongMemEval, parseYesNo, scoreEvidence, scoreAccuracy, sessionIdFromSource,
 } from "./lib/longmemeval.mjs";
 
 const RESULTS = path.join(BENCH_ROOT, "results");
@@ -51,7 +51,8 @@ const HELP = `Usage: node bench/run-longmemeval.mjs [flags]
   --tag <name>        artefact tag (default run)
   --seed <int>        sampling seed (default 20261120)
   --per-ability <n>   questions per ability (default 20 -> 100 total)
-  --limit <n>         cap after sampling, 0 = no cap (default 0)
+  --limit <n>         cap after sampling, 0 = no cap; a small cap round-robins
+                      across the five abilities (default 0)
   --retrieval-only    skip reader/judge; report evidence and retrieval only
   --deep              pass deep:true to search
   --k <n>             search k (default 5)
@@ -62,6 +63,7 @@ const HELP = `Usage: node bench/run-longmemeval.mjs [flags]
   --embedder nim|hash embedding provider (default nim)
   --port <n>          server port (default 7434)
   --json <path>       write the final report there too
+  --keep-db           keep bench/tmp/longmemeval-<tag> after a successful run
   --help              this text, then exit
 
 Environment: BENCH_BASE, BENCH_KEY, BENCH_MODEL, NVIDIA_API_KEY, NIM_AUTH_FILE.
@@ -87,6 +89,7 @@ const SPLIT = argValue(argv, "split", "dev");
 const LIST = hasFlag(argv, "list");
 const DOWNLOAD = hasFlag(argv, "download");
 const VERIFY = hasFlag(argv, "verify");
+const KEEP_DB = hasFlag(argv, "keep-db");
 const RETRIEVAL_ONLY = hasFlag(argv, "retrieval-only");
 const DEEP = hasFlag(argv, "deep");
 const JSON_OUT = argValue(argv, "json", null);
@@ -108,6 +111,9 @@ try {
 }
 if (!["nim", "hash"].includes(EMBEDDER)) die(`--embedder must be nim or hash, got "${EMBEDDER}"`);
 if (SPLIT !== "dev" && SPLIT !== "holdout") die(`--split must be dev or holdout, got "${SPLIT}"`);
+if (SPLIT === "holdout" && (DOWNLOAD || VERIFY)) {
+  die("--split holdout does not download or verify: the private holdout is fetched by the operator");
+}
 
 // ---------- data ----------
 /** The NIM key the spawned daemon embeds with: env first, auth file as fallback. */
@@ -154,6 +160,7 @@ async function download() {
 }
 
 function missingMessage() {
+  if (DATA_ARG !== null) return `missing dataset ${DATA}`;
   return SPLIT === "dev"
     ? `missing dataset ${DATA}: run node bench/run-longmemeval.mjs --download`
     : `missing dataset ${DATA}`;
@@ -197,8 +204,19 @@ try {
 if (DATA_ARG === null) verify();
 else if (!fs.existsSync(DATA)) die(missingMessage());
 
-const raw = loadJson(DATA);
-const sample = selectSample(raw, { seed: SEED, perAbility: PER_ABILITY, limit: LIMIT });
+const raw = (() => {
+  try {
+    return loadJson(DATA);
+  } catch (e) {
+    die(`invalid dataset ${DATA}: ${String(e?.message ?? e).split("\n")[0]}`);
+  }
+})();
+let sample;
+try {
+  sample = selectSample(raw, { seed: SEED, perAbility: PER_ABILITY, limit: LIMIT });
+} catch (e) {
+  die(String(e?.message ?? e).split("\n")[0]);
+}
 const selected = sample.questions;
 
 // ---------- list ----------
@@ -462,15 +480,11 @@ function evidenceSummary(rows2) {
 }
 
 function aggregate(rows2) {
-  const errors = rows2.filter((r) => r.error).length;
-  const answered = rows2.filter((r) => !r.error && r.correct !== null && r.correct !== undefined);
-  const correct = answered.filter((r) => r.correct === true).length;
+  const scored = scoreAccuracy(rows2);
   return {
-    n: rows2.length,
-    answered: answered.length,
-    correct,
-    errors,
-    accuracy: RETRIEVAL_ONLY ? null : (answered.length ? correct / answered.length : null),
+    ...scored,
+    accuracy: RETRIEVAL_ONLY ? null : scored.accuracy,
+    accuracy_answered: RETRIEVAL_ONLY ? null : scored.accuracy_answered,
     evidence_summary: evidenceSummary(rows2),
     retrieval: {
       avgMs: Math.round(mean(rows2, "retrieval_ms")),
@@ -528,6 +542,13 @@ writeJson(path.join(RESULTS, `summary-${TAG}-om.json`), finalReport);
 if (JSON_OUT) writeJson(JSON_OUT, finalReport);
 
 stopServer();
+if (KEEP_DB) {
+  console.error(`[lme] kept run dir ${RUN_DIR}`);
+} else {
+  try { fs.rmSync(RUN_DIR, { recursive: true, force: true }); } catch (e) {
+    console.error(`[lme] could not remove ${RUN_DIR}: ${String(e?.message ?? e)}`);
+  }
+}
 
 // ---------- table ----------
 const pad = (s, n) => String(s).padEnd(n);

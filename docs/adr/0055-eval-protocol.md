@@ -58,6 +58,13 @@ only the retrieval half has changed.
 model calls. The 500-question set is a scheduled run for a paper-shaped claim; the 100
 is the release one.
 
+The reader is conditioned on the retrieved blocks — k 5, budget 800 — not on the full
+haystack, which is what published LongMemEval numbers give their reader. This ruler is
+therefore retrieval-bounded: it prices this project's production window, and its score
+is not comparable to a leaderboard number. Accuracy is reported over n (an error counts
+wrong, the Phase 0 convention) and over answered rows (`accuracy_answered`), so a
+flaky gateway cannot improve a score by refusing to answer.
+
 ### 3. Datasets are fetched and verified, never vendored
 
 `bench/data/` holds no dataset in git. `run-longmemeval.mjs --download` downloads the
@@ -92,6 +99,12 @@ violation, not clamped.
 model, embedding provider and dimension, the search settings (k, budget, threshold,
 chunk, concurrency), the split and timestamps. The artifact is the unit of evidence: a
 table in a document without one of these fields is a claim, not a measurement.
+
+The Phase 0 baseline embedded with `nvidia/nemotron-3-embed-1b`, which is end of life
+and returns HTTP 410; those numbers stay in the record as historical, not exactly
+reproducible. Bench runs after that date set
+`NIM_EMBED_MODEL=nvidia/nemotron-3.5-embed-1b` (2048 dims) in the environment. The
+product's default embedder is unchanged — this is a bench setting, not a migration.
 
 ### 7. The full benches are manual; CI keeps the model-free ruler
 
@@ -131,7 +144,7 @@ and trying again on the same test set — is how a ruler stops being one.
 
 ## Verification
 
-`npm run bench:selftest` — 25 harness checks and 14 LongMemEval checks, including the
+`npm run bench:selftest` — 25 harness checks and 15 LongMemEval checks, including the
 pinned dataset sha256, the official prompt constants, the sampler's determinism and
 stratification, and holdout redaction. `node bench/run-longmemeval.mjs --list` prints
 the same `set_sha256` on repeated runs; a truncated dataset exits 1 with one line.

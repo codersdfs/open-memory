@@ -35,6 +35,15 @@ JSON is written. What remains is counts, aggregate scores, stage loss and hashes
 The gate runs the other way too: `--split dev` refuses a `--data` path outside the
 repository, because a dev artifact publishes its rows.
 
+## Temporary data
+
+A LongMemEval run ingests each question's haystack into
+`bench/tmp/longmemeval-<tag>/` — a store and a principal home that hold the private
+question text. The directory is gitignored, and a successful run deletes it on exit.
+`--keep-db` keeps it for debugging; use it only while debugging, then remove the
+directory. A crashed or killed run leaves it behind — check `bench/tmp` after any
+failed holdout run and delete the stale tag directory before leaving the machine.
+
 ## Tuning rule
 
 - **Dev / public data** for iteration: prompts, k, budget, threshold, chunk size,
