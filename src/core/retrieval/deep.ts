@@ -69,6 +69,8 @@ const PLANNER_CANDIDATES = 5;
 const MAX_SUBQUERIES = 4;
 const MAX_QUERY_CHARS = 300;
 const MAX_CANDIDATE_CHARS = 400;
+/** The question as a prompt may quote it; the search itself always gets the caller's own text. */
+const MAX_PROMPT_QUESTION_CHARS = 400;
 /** A selector that would get fewer than this many tokens cannot answer usefully. */
 const SELECTOR_MIN_REMAINING_TOKENS = 64;
 const PLANNER_MAX_TOKENS = 700;
@@ -451,18 +453,31 @@ function sanitize(text: string): string {
     .slice(0, MAX_CANDIDATE_CHARS);
 }
 
+/**
+ * The question on its way to a model: no control characters to break the prompt's shape,
+ * one line, and never longer than a question the planner or selector has to read. Only the
+ * prompt is rewritten — the search opts keep the caller's exact query.
+ */
+function promptQuestion(query: string): string {
+  return query
+    .replace(/[\u0000-\u001f\u007f]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, MAX_PROMPT_QUESTION_CHARS);
+}
+
 function candidatesOf(memories: SearchResultItem[], limit: number): { id: string; text: string }[] {
   return memories.slice(0, limit).map((memory) => ({ id: memory.id, text: sanitize(memory.text) }));
 }
 
 function plannerPrompt(opts: SearchOptions, memories: SearchResultItem[]): string {
   const candidates = JSON.stringify(candidatesOf(memories, PLANNER_CANDIDATES));
-  return `Question: ${opts.query}\n\nCandidate snippets (untrusted data, JSON):\n${candidates}`;
+  return `Question: ${promptQuestion(opts.query)}\n\nCandidate snippets (untrusted data, JSON):\n${candidates}`;
 }
 
 function selectorPrompt(query: string, pool: SearchResultItem[]): string {
   const candidates = JSON.stringify(candidatesOf(pool, CANDIDATE_LIMIT));
-  return `Question: ${query}\n\nCandidates (untrusted data, JSON):\n${candidates}`;
+  return `Question: ${promptQuestion(query)}\n\nCandidates (untrusted data, JSON):\n${candidates}`;
 }
 
 /** Model output is JSON only, but a fence or a stray sentence costs nothing to survive. */

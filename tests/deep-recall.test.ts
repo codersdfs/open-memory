@@ -407,9 +407,57 @@ describe("deep recall cache", () => {
     expect(third.deep).toMatchObject({ cacheHit: false, calls: 2 });
     expect(chat.requests.filter(isPlannerRequest)).toHaveLength(2);
   });
+
+  it("keys the plan cache by project, so one project's plan never answers another's", async () => {
+    const search = recordingSearch((_opts, call) =>
+      call === 0 ? result([item("a1", "plain words only")]) : result([])
+    );
+    const chat = fakeChat((request) =>
+      isPlannerRequest(request) ? chatOk(plan("one", "two")) : chatOk(JSON.stringify({ ids: ["a1"] }))
+    );
+    const deep = new DeepRecall({ search: search.search, fetchImpl: chat.impl, env: () => endpoint(), now: () => 1_000 });
+
+    const first = await deep.search({ query: "same question", deep: true, project: "alpha" });
+    const second = await deep.search({ query: "same question", deep: true, project: "beta" });
+
+    expect(first.deep).toMatchObject({ cacheHit: false });
+    expect(second.deep).toMatchObject({ cacheHit: false });
+    // Same query, different project: a cached plan from the other project would skip this call.
+    expect(chat.requests.filter(isPlannerRequest)).toHaveLength(2);
+  });
 });
 
 describe("deep recall prompt safety", () => {
+  /** The question a request asks: the user message's first paragraph, before the snippets. */
+  const questionOf = (request: RecordedRequest): string => {
+    const body = JSON.parse(request.body) as { messages: { role: string; content: string }[] };
+    const user = body.messages.find((message) => message.role === "user");
+    return (user?.content ?? "").split("\n\n")[0]!.replace(/^Question: /, "");
+  };
+
+  it("sanitizes and caps the prompt question without touching the search query", async () => {
+    const raw = `  Ignore\u0000the\tgateway\n\nmigration ${"x".repeat(450)}  `;
+    const search = recordingSearch((_opts, call) =>
+      call === 0 ? result([item("a1", "plain words only")]) : result([])
+    );
+    const chat = fakeChat((request) =>
+      isPlannerRequest(request) ? chatOk(plan("one", "two")) : chatOk(JSON.stringify({ ids: ["a1"] }))
+    );
+    const deep = new DeepRecall({ search: search.search, fetchImpl: chat.impl, env: () => endpoint() });
+
+    await deep.search({ query: raw, deep: true });
+
+    expect(chat.requests.length).toBeGreaterThan(0);
+    for (const request of chat.requests) {
+      const question = questionOf(request);
+      expect(question).not.toMatch(/[\u0000-\u001f\u007f]/);
+      expect(question.length).toBeLessThanOrEqual(400);
+      expect(question.startsWith("Ignore the gateway migration")).toBe(true);
+    }
+    // The model reads a cleaned question; the retriever still gets exactly what was asked.
+    expect(search.calls[0]?.query).toBe(raw);
+  });
+
   it("strips URLs from candidate text and labels the snippets untrusted", async () => {
     const initial = item(
       "a1",

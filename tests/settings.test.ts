@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import {
   SECRET_KEYS,
+  ENV_ONLY_KEYS,
   SETTING_KEYS,
   adoptEnvKeys,
   settingsPath,
@@ -233,6 +234,13 @@ describe("two whitelists", () => {
     for (const k of ["JEV_ENDPOINT", "JEV_MODEL", "MEMORY_JEV", "MEMORY_JEV_MIN", "MEMORY_WRITE_GATE", "MEMORY_WRITE_GATE_MIN", "ENABLE_EXTRACTOR", "EXTRACTOR_MODEL"]) {
       expect(SETTING_KEYS).toContain(k);
     }
+  });
+
+  it("puts deep recall's key in the writable secrets and its path form in the environment-only list", () => {
+    expect(SECRET_KEYS).toContain("DEEP_RECALL_API_KEY");
+    // The path is a file name, not a credential: reported, never written from the console.
+    expect(SECRET_KEYS).not.toContain("DEEP_RECALL_API_KEY_FILE");
+    expect(ENV_ONLY_KEYS.DEEP_RECALL_API_KEY_FILE).toBe("plain");
   });
 
   it.skipIf(process.platform === "win32")("creates the file 0600 on POSIX", async () => {
