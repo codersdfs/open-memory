@@ -166,6 +166,13 @@ export interface SearchOptions {
   includeDraft?: boolean;
   /** Attach a per-term score breakdown to every returned memory (R1). */
   explain?: boolean;
+  /**
+   * Opt-in deep recall (ADR-0054): decompose the question at a BYO
+   * OpenAI-compatible endpoint and spend one bounded second hop on what the
+   * deterministic search could not bridge. Defaults to false, and false is the
+   * unchanged v0.4 path — every model-path failure falls back to it too.
+   */
+  deep?: boolean;
 }
 
 export interface SearchResultItem extends Memory {
@@ -236,6 +243,29 @@ export interface SearchStages {
   returned: number;
 }
 
+/**
+ * What a deep-recall search spent and where it went (ADR-0054). Present only when
+ * the caller asked for `deep` — the field is absent otherwise, not merely empty.
+ */
+export interface DeepRecallDiagnostics {
+  /** True when the planner produced a usable plan; false for every config guard. */
+  used: boolean;
+  /** Model requests actually attempted (planner + selector). */
+  calls: number;
+  /** Deterministic searches run: the initial one counts as 1, the cap is 3. */
+  searches: number;
+  tokensIn: number;
+  /** Generated completion tokens, from `usage` or estimated as chars/4. */
+  tokensOut: number;
+  ms: number;
+  /** The named reason deep recall gave up, null when the deep path completed. */
+  fallback: string | null;
+  subqueries: string[];
+  /** Deterministic bridge terms found in the first hop's texts, at most 2. */
+  bridge: string[];
+  cacheHit: boolean;
+}
+
 export interface SearchResult {
   memories: SearchResultItem[];
   tokensUsed: number;
@@ -255,6 +285,8 @@ export interface SearchResult {
   diagnostics?: SearchDiagnostics;
   /** The stage split, when the caller asked for `explain` (improvement 1). */
   stages?: SearchStages;
+  /** What deep recall did, when the caller asked for `deep` (ADR-0054). */
+  deep?: DeepRecallDiagnostics;
 }
 
 /** How many live rows a searched partition actually holds (ADR-0037). */

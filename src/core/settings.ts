@@ -35,27 +35,36 @@ export const SETTING_KEYS = [
   "MEMORY_WRITE_GATE_MIN",
   "ENABLE_EXTRACTOR",
   "EXTRACTOR_MODEL",
+  // Deep recall (ADR-0054) — read per call by `retrieval/deep.ts`, never at start.
+  "DEEP_RECALL_BASE_URL",
+  "DEEP_RECALL_MODEL",
+  "DEEP_RECALL_TIMEOUT_MS",
+  "DEEP_RECALL_MAX_CALLS",
+  "DEEP_RECALL_MAX_TOKENS",
+  "DEEP_RECALL_CACHE_TTL_MS",
 ] as const;
 
 /**
- * Credentials the console may write — one per provider the factory, the judge or the
- * extractor can use. A closed list rather than a `/API_KEY|TOKEN/` shape: the pattern
+ * Credentials the console may write — one per provider the factory, the judge, the
+ * extractor or deep recall can use. A closed list rather than a `/API_KEY|TOKEN/` shape: the pattern
  * only guessed at which names were credentials, and a console has to name exactly which.
  */
-export const SECRET_KEYS = ["OPENAI_API_KEY", "NVIDIA_API_KEY", "NIM_API_KEY", "JEV_API_KEY"] as const;
+export const SECRET_KEYS = ["OPENAI_API_KEY", "NVIDIA_API_KEY", "NIM_API_KEY", "JEV_API_KEY", "DEEP_RECALL_API_KEY"] as const;
 
 /**
  * Credential names the environment is read for but the console may not write.
  *
  * `TYPESAFE_API_KEY` is the judge's third choice, after `JEV_API_KEY` and the path in
  * `JEV_API_KEY_FILE` — and the path form exists for a checkout whose `.env` is shareable.
- * Neither is a console field, so `writeSettings` refuses both; the inventory still reports
+ * None is a console field, so `writeSettings` refuses all of them; the inventory still reports
  * them, because an empty JEV field would otherwise read as "no key anywhere" while a live
- * one sits in the environment. The kind is per name: a key is a secret, a path is not.
+ * one sits in the environment. `DEEP_RECALL_API_KEY_FILE` is deep recall's path form for the
+ * same reason. The kind is per name: a key is a secret, a path is not.
  */
 export const ENV_ONLY_KEYS = {
   TYPESAFE_API_KEY: "secret",
   JEV_API_KEY_FILE: "plain",
+  DEEP_RECALL_API_KEY_FILE: "plain",
 } as const satisfies Record<string, "secret" | "plain">;
 
 export type SettingKey = (typeof SETTING_KEYS)[number];

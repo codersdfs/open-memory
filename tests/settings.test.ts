@@ -119,9 +119,12 @@ describe("writeSettings", () => {
   it("names every variable it accepts, and no key-shaped one is among them", () => {
     // The non-secret list holds knobs only; every credential lives in SECRET_KEYS.
     for (const key of SETTING_KEYS) {
-      expect(key).toMatch(/^(EMBEDDING_|NIM_|OPENAI_(EMBED_MODEL|BASE_URL)|JEV_|MEMORY_(JEV|WRITE_GATE)|ENABLE_EXTRACTOR|EXTRACTOR_MODEL)/);
+      expect(key).toMatch(/^(EMBEDDING_|NIM_|OPENAI_(EMBED_MODEL|BASE_URL)|JEV_|MEMORY_(JEV|WRITE_GATE)|ENABLE_EXTRACTOR|EXTRACTOR_MODEL|DEEP_RECALL_)/);
     }
-    expect(SETTING_KEYS.some((k) => /API_KEY|_KEY|TOKEN|SECRET/i.test(k))).toBe(false);
+    // DEEP_RECALL_MAX_TOKENS is a knob — the generated-token cap per deep query — not a
+    // credential: it matches /TOKEN/ by name shape only, so it is exempt by name.
+    const keyShaped = SETTING_KEYS.filter((key) => key !== "DEEP_RECALL_MAX_TOKENS");
+    expect(keyShaped.some((k) => /API_KEY|_KEY|TOKEN|SECRET/i.test(k))).toBe(false);
   });
 });
 
