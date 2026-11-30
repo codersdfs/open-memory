@@ -140,6 +140,35 @@ describe("memory_remember reports the reconcile decision", () => {
 });
 
 describe("MCP over a live daemon", () => {
+  it("runs tools without an HTTP mapping in-process against the daemon's own store", async () => {
+    // memory_brief and seven other advertised tools never had a `callViaDaemon` case,
+    // so with a daemon up — the normal state — every one of them answered
+    // "unknown tool: <name>". The fallback now runs them in-process, and it must
+    // open the db the daemon serves (from /health), not the ambient resolution:
+    // a note written through the proxy has to come back through the fallback.
+    const dir = mkdtempSync(join(tmpdir(), "ai-memory-mcp-fallback-"));
+    const { app } = await buildServer({ dbPath: join(dir, "memory.db") });
+    await new Promise<void>((r) => app.listen(0, "127.0.0.1", r));
+    const url = `http://127.0.0.1:${(app.address() as AddressInfo).port}`;
+    const server = await createMcpServer({ server: url, agent: "claude" });
+    try {
+      const line = async (l: unknown) => JSON.parse((await server.handleLine(JSON.stringify(l)))!) as Record<string, unknown>;
+      const remembered = await line({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "memory_remember", arguments: { text: "the fallback reads the daemon's store", type: "episodic", importance: 0.7 } } });
+      expect((remembered.result as { isError?: boolean }).isError ?? false).toBe(false);
+      const briefed = await line({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "memory_brief", arguments: {} } });
+      const r = briefed.result as { isError?: boolean; content: { text: string }[] };
+      expect(r.isError ?? false).toBe(false);
+      expect(r.content[0].text).toContain("the fallback reads the daemon's store");
+    } finally {
+      // The fallback opened its own SQLite connection on the same file; on Windows
+      try { await server.close(); } catch {}
+      await new Promise<void>((r) => app.close(() => r()));
+      try {
+        rmSync(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 });
+      } catch { /* temp dir — vitest can hold the WAL open past both closes (Windows) */ }
+    }
+  });
+
   it("remembers and reads back through the daemon's bare response shape", async () => {
     const daemonService = new MemoryService({ store: new InMemoryVectorStore(), embedder: new HashEmbeddingProvider(), dedupThreshold: 0.99 });
     await daemonService.init();

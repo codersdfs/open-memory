@@ -71,11 +71,18 @@ export async function createMcpServer(opts: McpOptions): Promise<McpServerHandle
   let service = opts.service ?? null;
   let viaDaemon = false;
   let client: MemoryClient | null = null;
+  /** The store the live daemon serves (from `/health`); a fallback must land on it. */
+  let daemonDbPath: string | null = null;
 
   if (!service && !opts.noDaemon) {
     client = new MemoryClient(opts.server);
-    viaDaemon = await client.healthy();
-    if (!viaDaemon) client = null;
+    // One health call decides proxy-vs-local and, when proxying, records the db the
+    // daemon opened — a tool that falls back in-process must read and write that
+    // same file, not whatever this process's ambient env would resolve.
+    const health = await client.health();
+    viaDaemon = health?.ok === true;
+    if (viaDaemon) daemonDbPath = health?.dbPath ?? null;
+    else client = null;
   }
 
   if (!service && !viaDaemon) {
@@ -94,7 +101,10 @@ export async function createMcpServer(opts: McpOptions): Promise<McpServerHandle
 
   const ensureLocalService = async (): Promise<void> => {
     if (!ctx.service && !service) {
-      service = new MemoryService({ dbPath: opts.db });
+      // Explicit `db` wins; otherwise the daemon's own dbPath, so a tool that falls
+      // back mid-proxy lands on the store the daemon serves — the ambient resolution
+      // (`~/.ai-memory/memory.db`) can name a different file than the daemon opened.
+      service = new MemoryService({ dbPath: opts.db ?? daemonDbPath ?? undefined });
       await service.init();
       ctx.service = service;
     }
@@ -147,6 +157,14 @@ export async function createMcpServer(opts: McpOptions): Promise<McpServerHandle
         let result;
         if (viaDaemon && client) {
           result = await callViaDaemon(client, agent, opts.scope, name, args);
+          if (result === null) {
+            // The proxy speaks only the tools with a bare-response history; everything
+            // else advertised in tools/list runs in-process against the daemon's own
+            // store (WAL + busy_timeout serve both processes) so an advertised tool
+            // never dies with "unknown tool" just because the daemon is up.
+            await ensureLocalService();
+            result = await callTool(ctx, name, args);
+          }
         } else {
           await ensureLocalService();
           result = await callTool(ctx, name, args);
@@ -190,7 +208,7 @@ async function callViaDaemon(
   defaultScope: MemoryScope | undefined,
   name: string,
   args: Record<string, unknown>
-): Promise<{ text: string; structured: unknown; isError?: boolean }> {
+): Promise<{ text: string; structured: unknown; isError?: boolean } | null> {
   const scope = args.scope === "shared" || args.scope === "private" ? (args.scope as MemoryScope) : defaultScope;
   switch (name) {
     case "memory_search": {
@@ -281,7 +299,12 @@ async function callViaDaemon(
       return { text: JSON.stringify(res.data), structured: res.data };
     }
     default:
-      return { text: `unknown tool: ${name}`, structured: null, isError: true };
+      // Not "unknown" — `tools/call` rejects names outside `MEMORY_TOOLS` before this
+      // switch runs. Null means "no HTTP mapping for this tool": the caller falls back
+      // to the in-process implementation instead of failing an advertised tool. The
+      // local path is the one renderer for those tools; proxying them would mean
+      // re-rendering daemon JSON into tool text here and the two would drift.
+      return null;
   }
 }
 
