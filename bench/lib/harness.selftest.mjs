@@ -1,0 +1,172 @@
+/**
+ * Dependency-free selftest for bench/lib/harness.mjs.
+ *
+ *   node bench/lib/harness.selftest.mjs
+ *
+ * No server, no network, no dataset — the invariants a refactor can break silently
+ * (a lost turn, a NaN average, a holdout row that leaks) are asserted here instead.
+ */
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import {
+  BENCH_ROOT, REPO_ROOT, chunkSession, loCoMoHeader, loCoMoLine,
+  summarizeStages, aggregateAccuracy, groupAggregates, parseScore,
+  assertPrivateHoldoutPath, redactRowsForHoldout, sha256File, writeJson, loadJson,
+  argValue, hasFlag, parseIntArg, pct,
+} from "./harness.mjs";
+
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "harness-selftest-"));
+let checks = 0;
+const ok = (name) => { checks++; console.log("  ok " + name); };
+
+try {
+  // ---------- paths ----------
+  assert.equal(path.basename(BENCH_ROOT), "bench");
+  assert.equal(BENCH_ROOT, path.join(REPO_ROOT, "bench"));
+  ok("REPO_ROOT/BENCH_ROOT resolve from import.meta.url");
+
+  // ---------- args ----------
+  const argv = ["--tag", "x", "--all", "--k", "5"];
+  assert.equal(argValue(argv, "tag", "d"), "x");
+  assert.equal(argValue(argv, "missing", "d"), "d");
+  assert.equal(hasFlag(argv, "all"), true);
+  assert.equal(hasFlag(argv, "deep"), false);
+  assert.equal(parseIntArg(argv, "k", 3, { min: 1 }), 5);
+  assert.throws(() => parseIntArg(["--k", "abc"], "k", 3), /must be an integer/);
+  assert.throws(() => argValue(["--tag"], "tag", null), /requires a value/);
+  ok("argv helpers read, default and reject");
+
+  // ---------- sha256 ----------
+  const hello = path.join(tmp, "hello.txt");
+  fs.writeFileSync(hello, "hello world");
+  assert.equal(sha256File(hello), "b94d27b9934d3e08a52e52d7da7dabfac484efe37a5380ee9088f7ace2efcde9");
+  ok("sha256File matches a known digest");
+
+  const jsonPath = path.join(tmp, "nested", "out.json");
+  writeJson(jsonPath, { a: 1 });
+  assert.equal(fs.readFileSync(jsonPath, "utf8"), '{\n  "a": 1\n}\n');
+  assert.deepEqual(loadJson(jsonPath), { a: 1 });
+  ok("writeJson mkdirs and ends with a newline");
+
+  // ---------- chunkSession ----------
+  const turns = [
+    { speaker: "Caroline", text: "I went to the art fair.", dia_id: "D1:1" },
+    { speaker: "Melanie", text: "How was it?", dia_id: "D1:2" },
+    { speaker: "Caroline", text: "Lovely, lots of pottery.", dia_id: "D1:3" },
+  ];
+  const header = loCoMoHeader(3, "8 May 2023");
+  const chunks = chunkSession({ header, turns, chunkChars: 90, formatLine: loCoMoLine });
+  assert.ok(chunks.length > 1, "expected the sample to split");
+  const text = chunks.map((c) => c.text).join("\n");
+  for (const t of turns) {
+    assert.ok(text.includes(t.text), `lost turn: ${t.text}`);
+    assert.ok(text.includes(`[${t.dia_id}]`), `lost marker: ${t.dia_id}`);
+  }
+  for (const c of chunks) assert.ok(c.text.startsWith(header + "\n"), "header must repeat on every chunk");
+  assert.equal(chunks.reduce((n, c) => n + c.turns.length, 0), turns.length);
+  assert.equal(chunks[0].text.split("\n")[1], "**Caroline**: I went to the art fair. [D1:1]");
+  ok("chunkSession repeats the header, keeps every turn and the LoCoMo line shape");
+
+  const longTurn = [{ speaker: "Caroline", text: "x".repeat(5000), dia_id: "D2:1" }];
+  const longChunks = chunkSession({ header, turns: longTurn, chunkChars: 1000, formatLine: loCoMoLine });
+  assert.equal(longChunks.length, 1);
+  assert.ok(longChunks[0].text.includes("x".repeat(5000)));
+  ok("a turn longer than chunkChars becomes its own chunk, not a hang");
+
+  const empty = chunkSession({ header, turns: [], chunkChars: 100 });
+  assert.deepEqual(empty, []);
+  ok("no turns, no chunks");
+
+  // ---------- summarizeStages ----------
+  const stageRows = [
+    { stages: { candidates: 40, relevant: 20, passedGate: 10, afterMmr: 8, afterBudget: 6, returned: 5 } },
+    { stages: { candidates: 60, relevant: 30, passedGate: 12, afterMmr: 10, afterBudget: 8, returned: 4 } },
+    { stages: null },
+  ];
+  const st = summarizeStages(stageRows);
+  assert.equal(st.questions, 3);
+  assert.equal(st.withStages, 2);
+  assert.deepEqual(st.sums, { candidates: 100, relevant: 50, passedGate: 22, afterMmr: 18, afterBudget: 14, returned: 9 });
+  assert.equal(st.avg.candidates, 50);
+  assert.equal(st.loss.candidateToRelevant, 0.5);
+  assert.equal(st.loss.relevantToGate, 0.56);
+  assert.equal(st.stageOrderViolations.count, 0);
+  ok("summarizeStages sums, averages and computes the loss funnel");
+
+  const zero = summarizeStages([{ stages: { candidates: 0, relevant: 0, passedGate: 0, afterMmr: 0, afterBudget: 0, returned: 0 } }]);
+  for (const v of Object.values(zero.loss)) assert.equal(v, 0);
+  ok("zero denominators give 0 loss, not NaN");
+
+  const broken = summarizeStages([{ stages: { candidates: 10, relevant: 12, passedGate: 5, afterMmr: 5, afterBudget: 5, returned: 5 } }]);
+  assert.equal(broken.stageOrderViolations.count, 1);
+  assert.equal(broken.stageOrderViolations.rows[0].from, "candidates");
+  assert.equal(broken.stageOrderViolations.rows[0].to, "relevant");
+  ok("a funnel that goes back up is reported, not smoothed");
+
+  // ---------- accuracy ----------
+  const emptyAgg = aggregateAccuracy([]);
+  assert.deepEqual(emptyAgg, { n: 0, correct: 0, errors: 0, accuracy: 0, avgRetrievalMs: 0, avgBlocks: 0, avgSystemTokens: 0 });
+  for (const v of Object.values(emptyAgg)) assert.ok(Number.isFinite(v));
+  const agg = aggregateAccuracy([
+    { correct: true, retrieval_ms: 10, retrieved_blocks: 5, system_tokens: 100 },
+    { correct: false, error: "boom", retrieval_ms: 30, retrieved_blocks: 3, system_tokens: null },
+  ]);
+  assert.equal(agg.n, 2);
+  assert.equal(agg.correct, 1);
+  assert.equal(agg.errors, 1);
+  assert.equal(agg.accuracy, 0.5);
+  assert.equal(agg.avgRetrievalMs, 20);
+  assert.equal(agg.avgSystemTokens, 100, "a null token count must not count as 0");
+  assert.ok(Number.isFinite(agg.accuracy));
+  const byCat = groupAggregates([
+    { category: "1", correct: true },
+    { category: "1", correct: false },
+    { category: "2", correct: false, error: "x" },
+  ], (r) => r.category);
+  assert.equal(byCat["1"].accuracy, 0.5);
+  assert.equal(byCat["2"].errors, 1);
+  ok("aggregateAccuracy handles zero rows, errors and nulls without NaN");
+
+  // ---------- parseScore ----------
+  assert.equal(parseScore('{"score": 4, "reasoning": "yes"}'), 4);
+  assert.equal(parseScore('{"score": 0, "reasoning": "no"}'), 0);
+  assert.equal(parseScore("4"), 4);
+  assert.equal(parseScore("not a score"), 0);
+  assert.equal(parseScore('{"score": 3}'), 0);
+  ok("parseScore keeps the 4/0 verdict");
+
+  // ---------- holdout ----------
+  assert.throws(() => assertPrivateHoldoutPath(path.join(REPO_ROOT, "bench", "holdout.json")), /outside the repository/);
+  const outside = path.join(tmp, "private-holdout.json");
+  assert.equal(assertPrivateHoldoutPath(outside), fs.realpathSync.native(tmp) + path.sep + "private-holdout.json");
+  ok("assertPrivateHoldoutPath rejects the repo and accepts an outside path");
+
+  const report = {
+    tag: "t",
+    metadata: { commit: "abc", dataset: { path: outside, sha256: "f".repeat(64) } },
+    systems: {
+      om: { accuracy: 0.5, accuracy_by_category: { "1": { n: 2, accuracy: 0.5 } }, rows: [{ question: "q?" }] },
+    },
+    rows: [{ question: "q?", answer: "a" }],
+  };
+  const redacted = redactRowsForHoldout(report);
+  assert.equal(redacted.redacted, true);
+  assert.deepEqual(redacted.rows, []);
+  assert.deepEqual(redacted.systems.om.rows, []);
+  assert.equal(redacted.systems.om.accuracy, 0.5);
+  assert.equal(redacted.systems.om.accuracy_by_category["1"].n, 2);
+  assert.equal(redacted.metadata.dataset.sha256, "f".repeat(64));
+  assert.equal(redacted.metadata.dataset.path, null);
+  assert.equal(JSON.stringify(redacted).includes("q?"), false, "question text must not survive redaction");
+  ok("redactRowsForHoldout drops rows and keeps aggregates");
+
+  assert.equal(pct(1, 4), 0.25);
+  assert.equal(pct(0, 0), 0);
+  ok("pct is zero-safe");
+} finally {
+  fs.rmSync(tmp, { recursive: true, force: true });
+}
+
+console.log(`harness selftest: ok (${checks} checks)`);
