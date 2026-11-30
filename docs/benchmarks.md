@@ -174,8 +174,10 @@ generation prompt and an official yes/no judge.
 node bench/run-longmemeval.mjs --download          # fetch + verify bytes and sha256
 node bench/run-longmemeval.mjs --verify            # verify the local file only
 node bench/run-longmemeval.mjs --list              # the selected 100, no server
-node bench/run-longmemeval.mjs --tag phase1        # full reader + judge
-node bench/run-longmemeval.mjs --tag phase1-ret --retrieval-only
+NIM_EMBED_MODEL=nvidia/nemotron-3.5-embed-1b \
+  node bench/run-longmemeval.mjs --tag phase1      # full reader + judge
+NIM_EMBED_MODEL=nvidia/nemotron-3.5-embed-1b \
+  node bench/run-longmemeval.mjs --tag phase1-ret --retrieval-only
 ```
 
 `--list` is deterministic: the same seed selects the same 100 questions and prints a

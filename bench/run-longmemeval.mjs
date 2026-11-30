@@ -94,6 +94,8 @@ const RETRIEVAL_ONLY = hasFlag(argv, "retrieval-only");
 const DEEP = hasFlag(argv, "deep");
 const JSON_OUT = argValue(argv, "json", null);
 const EMBEDDER = argValue(argv, "embedder", "nim");
+// Bench-only override: the product NIM default is EOL.
+const NIM_BENCH_MODEL = process.env.NIM_EMBED_MODEL ?? "nvidia/nemotron-3.5-embed-1b";
 let SEED, PER_ABILITY, LIMIT, K, BUDGET, THRESHOLD, CHUNK_CHARS, CONC, PORT;
 try {
   SEED = parseIntArg(argv, "seed", 20261120, { min: 0 });
@@ -257,7 +259,10 @@ function startServer() {
     ...process.env, PORT: String(PORT), HOST: "127.0.0.1", MEMORY_DB_PATH: DB_FILE,
     AI_MEMORY_HOME: HOME, EMBEDDING_PROVIDER: EMBEDDER,
   };
-  if (EMBEDDER === "nim") env.NVIDIA_API_KEY = nimKey();
+  if (EMBEDDER === "nim") {
+    env.NVIDIA_API_KEY = nimKey();
+    env.NIM_EMBED_MODEL = NIM_BENCH_MODEL;
+  }
   const child = spawn("npx", ["tsx", "src/api/server.ts"], {
     cwd: REPO_ROOT, shell: true, env, stdio: ["ignore", "pipe", "pipe"],
   });
@@ -362,6 +367,10 @@ await mapPool(selected, Math.min(CONC, 4), async (q) => {
 });
 const ingestSec = (Date.now() - ingestStart) / 1000;
 console.error(`[lme] ingest: ${totalStored} stored, ${totalRefused} refused, ${ingestSec.toFixed(1)}s`);
+if (totalStored === 0) {
+  const model = EMBEDDER === "nim" ? ` ${NIM_BENCH_MODEL}` : "";
+  die(`ingest stored 0 memories (${totalRefused} refused) with ${EMBEDDER}${model}; check the embedding model is live and the API key is valid`);
+}
 
 // ---------- retrieve + answer ----------
 function goldSessionsOf(q) {
