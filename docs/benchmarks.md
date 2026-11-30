@@ -122,16 +122,34 @@ Loss per step is `(from - to) / from`, named `candidateToRelevant`, `relevantToG
 different fixes.
 
 ```bash
-node bench/evhit.mjs --tag phase1-stage --sample conv-26 \
+NIM_EMBED_MODEL=nvidia/nemotron-3.5-embed-1b \
+  node bench/evhit.mjs --tag phase1-stage-35 --sample conv-26 \
   --k 5 --budget 800 --threshold 0.35 --conc 4 --chunk 1200
 ```
 
-**Not yet measured in this commit.** The run was attempted and the network blocked
-it: the pinned embedding model `nvidia/nemotron-3-embed-1b` returned HTTP 410
-("reached its end of life on 2026-11-23") for every request, so nothing was ingested.
-The command above is the one to run once an embedding model is chosen; its output
-carries `stages.avg`, `stages.loss` and `stageOrderViolations`, and a row whose funnel
-goes back up is reported rather than smoothed.
+Measured 2026-11-30 on commit `2f9fbd4` (artifact
+`bench/results/evhit-phase1-stage-35.json`): 152 questions, NIM
+`nvidia/nemotron-3.5-embed-1b` (2048d), 70 chunks ingested, zero stage-order
+violations.
+
+| stage | average per question |
+| --- | ---: |
+| candidates | 30.92 |
+| relevant | 30.81 |
+| passedGate | 30.72 |
+| afterMmr | 30.72 |
+| afterBudget | 3.66 |
+| returned | 3.63 |
+
+The funnel is almost flat until the token budget: `candidateToRelevant` 0.36%,
+`relevantToGate` 0.30%, `gateToMmr` 0%, then `mmrToBudget` **88.07%** and
+`budgetToReturned` 0.90%. In this corpus the gate and MMR are not the bottleneck;
+the 800-token budget is. The evidence result agrees: evAny 113/152 (74.3%), evAll
+96/152 (63.2%), multi-hop evAny 16/32 (50%) and evAll 2/32 (6.2%). Compared with the
+Phase 0 evidence run (evAny 112/152, evAll 95/152; multi-hop 50%/6.2%), no category
+moves by more than 2 points; the only change is one extra single-hop hit. The
+embedder differs (the Phase 0 model is EOL), so this is a no-regression check, not an
+A/B of the two models.
 
 ## LongMemEval-100
 

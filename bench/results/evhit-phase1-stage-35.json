@@ -1,0 +1,6112 @@
+{
+  "tag": "phase1-stage-35",
+  "sample": "conv-26",
+  "k": 5,
+  "budget": 800,
+  "threshold": 0.35,
+  "chunkChars": 1200,
+  "data": "locomo10.json",
+  "metadata": {
+    "commit": "2f9fbd4b3822bd75d121ca288c3d964e7937354d",
+    "dataset": {
+      "path": "C:\\memory\\bench\\data\\locomo\\data\\locomo10.json",
+      "sha256": "553cd5a15e25f2ceccc6ed185221eba645080c93e5b91087560a91aa5961f365",
+      "bytes": 2872024,
+      "samples": 1,
+      "questions": 152
+    },
+    "reader": null,
+    "judge": null,
+    "embedding": {
+      "provider": "nim",
+      "dim": 2048
+    },
+    "settings": {
+      "k": 5,
+      "budgetTokens": 800,
+      "threshold": 0.35,
+      "chunkChars": 1200
+    },
+    "split": "dev",
+    "startedAt": "2026-11-30T07:48:54.689Z",
+    "finishedAt": "2026-11-30T07:49:16.817Z"
+  },
+  "stages": {
+    "questions": 152,
+    "withStages": 152,
+    "sums": {
+      "candidates": 4700,
+      "relevant": 4683,
+      "passedGate": 4669,
+      "afterMmr": 4669,
+      "afterBudget": 557,
+      "returned": 552
+    },
+    "avg": {
+      "candidates": 30.92105263157895,
+      "relevant": 30.80921052631579,
+      "passedGate": 30.717105263157894,
+      "afterMmr": 30.717105263157894,
+      "afterBudget": 3.664473684210526,
+      "returned": 3.6315789473684212
+    },
+    "loss": {
+      "candidateToRelevant": 0.003617021276595745,
+      "relevantToGate": 0.0029895366218236174,
+      "gateToMmr": 0,
+      "mmrToBudget": 0.8807025058899122,
+      "budgetToReturned": 0.008976660682226212
+    },
+    "stageOrderViolations": {
+      "count": 0,
+      "rows": []
+    }
+  },
+  "health": {
+    "ok": true,
+    "embedding": "nim",
+    "dim": 2048,
+    "version": "0.4.0-beta.4",
+    "dbPath": "C:\\memory\\bench\\tmp\\evhit-phase1-stage-35.db"
+  },
+  "ingest": {
+    "sessions": 70,
+    "stored": 70,
+    "refused": [],
+    "sec": 9.566
+  },
+  "summary": {
+    "byCategory": {
+      "1": {
+        "n": 32,
+        "evAll": 2,
+        "evAny": 16,
+        "evParts": 18,
+        "evTotal": 74,
+        "str": 3,
+        "blocks": 121
+      },
+      "2": {
+        "n": 37,
+        "evAll": 32,
+        "evAny": 32,
+        "evParts": 32,
+        "evTotal": 37,
+        "str": 3,
+        "blocks": 132
+      },
+      "3": {
+        "n": 13,
+        "evAll": 3,
+        "evAny": 6,
+        "evParts": 8,
+        "evTotal": 20,
+        "str": 0,
+        "blocks": 50
+      },
+      "4": {
+        "n": 70,
+        "evAll": 59,
+        "evAny": 59,
+        "evParts": 60,
+        "evTotal": 71,
+        "str": 25,
+        "blocks": 249
+      }
+    },
+    "all": {
+      "n": 152,
+      "evAll": 96,
+      "evAny": 113,
+      "p": 118,
+      "t": 202,
+      "str": 31,
+      "blocks": 552,
+      "ms": 41476
+    },
+    "stages": {
+      "questions": 152,
+      "withStages": 152,
+      "sums": {
+        "candidates": 4700,
+        "relevant": 4683,
+        "passedGate": 4669,
+        "afterMmr": 4669,
+        "afterBudget": 557,
+        "returned": 552
+      },
+      "avg": {
+        "candidates": 30.92105263157895,
+        "relevant": 30.80921052631579,
+        "passedGate": 30.717105263157894,
+        "afterMmr": 30.717105263157894,
+        "afterBudget": 3.664473684210526,
+        "returned": 3.6315789473684212
+      },
+      "loss": {
+        "candidateToRelevant": 0.003617021276595745,
+        "relevantToGate": 0.0029895366218236174,
+        "gateToMmr": 0,
+        "mmrToBudget": 0.8807025058899122,
+        "budgetToReturned": 0.008976660682226212
+      },
+      "stageOrderViolations": {
+        "count": 0,
+        "rows": []
+      }
+    }
+  },
+  "rows": [
+    {
+      "question": "When did Caroline go to the LGBTQ support group?",
+      "category": "2",
+      "golds": [
+        "7 May 2023"
+      ],
+      "evidence": [
+        "D1:3"
+      ],
+      "ev_total": 1,
+      "ev_hit": 1,
+      "ev_all": true,
+      "ev_any": true,
+      "blocks": 3,
+      "chars": 2972,
+      "ms": 257,
+      "scores": [
+        1.262,
+        1.254,
+        1.184
+      ],
+      "retrieved_sessions": [
+        1,
+        10,
+        13
+      ],
+      "string_hit": false,
+      "missed_ids": [],
+      "stages": {
+        "candidates": 29,
+        "relevant": 29,
+        "passedGate": 29,
+        "afterMmr": 29,
+        "afterBudget": 3,
+        "returned": 3
+      }
+    },
+    {
+      "question": "When did Melanie paint a sunrise?",
+      "category": "2",
+      "golds": [
+        2022
+      ],
+      "evidence": [
+        "D1:12"
+      ],
+      "ev_total": 1,
+      "ev_hit": 1,
+      "ev_all": true,
+      "ev_any": true,
+      "blocks": 3,
+      "chars": 3188,
+      "ms": 278,
+      "scores": [
+        1.163,
+        1.199,
+        1.16
+      ],
+      "retrieved_sessions": [
+        1,
+        14,
+        17
+      ],
+      "string_hit": false,
+      "missed_ids": [],
+      "stages": {
+        "candidates": 34,
+        "relevant": 34,
+        "passedGate": 34,
+        "afterMmr": 34,
+        "afterBudget": 3,
+        "returned": 3
+      }
+    },
+    {
+      "question": "What fields would Caroline be likely to pursue in her educaton?",
+      "category": "3",
+      "golds": [
+        "Psychology, counseling certification"
+      ],
+      "evidence": [
+        "D1:9",
+        "D1:11"
+      ],
+      "ev_total": 2,
+      "ev_hit": 0,
+      "ev_all": false,
+      "ev_any": false,
+      "blocks": 3,
+      "chars": 3051,
+      "ms": 358,
+      "scores": [
+        1.122,
+        0.844,
+        1.039
+      ],
+      "retrieved_sessions": [
+        4,
+        7,
+        13
+      ],
+      "string_hit": false,
+      "missed_ids": [
+        "D1:9",
+        "D1:11"
+      ],
+      "stages": {
+        "candidates": 34,
+        "relevant": 34,
+        "passedGate": 34,
+        "afterMmr": 34,
+        "afterBudget": 3,
+        "returned": 3
+      }
+    },
+    {
+      "question": "What did Caroline research?",
+      "category": "1",
+      "golds": [
+        "Adoption agencies"
+      ],
+      "evidence": [
+        "D2:8"
+      ],
+      "ev_total": 1,
+      "ev_hit": 0,
+      "ev_all": false,
+      "ev_any": false,
+      "blocks": 4,
+      "chars": 3167,
+      "ms": 497,
+      "scores": [
+        1.091,
+        0.843,
+        1.048,
+        0.479
+      ],
+      "retrieved_sessions": [
+        1,
+        9,
+        17
+      ],
+      "string_hit": false,
+      "missed_ids": [
+        "D2:8"
+      ],
+      "stages": {
+        "candidates": 34,
+        "relevant": 34,
+        "passedGate": 34,
+        "afterMmr": 34,
+        "afterBudget": 4,
+        "returned": 4
+      }
+    },
+    {
+      "question": "What is Caroline's identity?",
+      "category": "1",
+      "golds": [
+        "Transgender woman"
+      ],
+      "evidence": [
+        "D1:5"
+      ],
+      "ev_total": 1,
+      "ev_hit": 0,
+      "ev_all": false,
+      "ev_any": false,
+      "blocks": 5,
+      "chars": 3179,
+      "ms": 394,
+      "scores": [
+        1.071,
+        0.94,
+        1.083,
+        0.525,
+        0.481
+      ],
+      "retrieved_sessions": [
+        3,
+        7,
+        11,
+        17,
+        19
+      ],
+      "string_hit": false,
+      "missed_ids": [
+        "D1:5"
+      ],
+      "stages": {
+        "candidates": 34,
+        "relevant": 34,
+        "passedGate": 34,
+        "afterMmr": 34,
+        "afterBudget": 5,
+        "returned": 5
+      }
+    },
+    {
+      "question": "When did Melanie run a charity race?",
+      "category": "2",
+      "golds": [
+        "The sunday before 25 May 2023"
+      ],
+      "evidence": [
+        "D2:1"
+      ],
+      "ev_total": 1,
+      "ev_hit": 1,
+      "ev_all": true,
+      "ev_any": true,
+      "blocks": 4,
+      "chars": 3195,
+      "ms": 235,
+      "scores": [
+        1.169,
+        1.066,
+        0.905,
+        0.845
+      ],
+      "retrieved_sessions": [
+        2,
+        8,
+        9
+      ],
+      "string_hit": false,
+      "missed_ids": [],
+      "stages": {
+        "candidates": 31,
+        "relevant": 31,
+        "passedGate": 31,
+        "afterMmr": 31,
+        "afterBudget": 4,
+        "returned": 4
+      }
+    },
+    {
+      "question": "When is Melanie planning on going camping?",
+      "category": "2",
+      "golds": [
+        "June 2023"
+      ],
+      "evidence": [
+        "D2:7"
+      ],
+      "ev_total": 1,
+      "ev_hit": 1,
+      "ev_all": true,
+      "ev_any": true,
+      "blocks": 4,
+      "chars": 3157,
+      "ms": 241,
+      "scores": [
+        1.11,
+        1.108,
+        0.94,
+        0.94
+      ],
+      "retrieved_sessions": [
+        2,
+        4,
+        6,
+        14
+      ],
+      "string_hit": true,
+      "missed_ids": [],
+      "stages": {
+        "candidates": 30,
+        "relevant": 30,
+        "passedGate": 30,
+        "afterMmr": 30,
+        "afterBudget": 4,
+        "returned": 4
+      }
+    },
+    {
+      "question": "What is Caroline's relationship status?",
+      "category": "1",
+      "golds": [
+        "Single"
+      ],
+      "evidence": [
+        "D3:13",
+        "D2:14"
+      ],
+      "ev_total": 2,
+      "ev_hit": 0,
+      "ev_all": false,
+      "ev_any": false,
+      "blocks": 4,
+      "chars": 3093,
+      "ms": 393,
+      "scores": [
+        1.079,
+        1.011,
+        0.785,
+        0.506
+      ],
+      "retrieved_sessions": [
+        8,
+        9,
+        17,
+        19
+      ],
+      "string_hit": false,
+      "missed_ids": [
+        "D3:13",
+        "D2:14"
+      ],
+      "stages": {
+        "candidates": 35,
+        "relevant": 35,
+        "passedGate": 35,
+        "afterMmr": 35,
+        "afterBudget": 4,
+        "returned": 4
+      }
+    },
+    {
+      "question": "When did Caroline give a speech at a school?",
+      "category": "2",
+      "golds": [
+        "The week before 9 June 2023"
+      ],
+      "evidence": [
+        "D3:1"
+      ],
+      "ev_total": 1,
+      "ev_hit": 1,
+      "ev_all": true,
+      "ev_any": true,
+      "blocks": 5,
+      "chars": 3177,
+      "ms": 244,
+      "scores": [
+        1.16,
+        0.94,
+        1.105,
+        1.137,
+        0.513
+      ],
+      "retrieved_sessions": [
+        3,
+        4,
+        9,
+        13,
+        17
+      ],
+      "string_hit": false,
+      "missed_ids": [],
+      "stages": {
+        "candidates": 34,
+        "relevant": 34,
+        "passedGate": 34,
+        "afterMmr": 34,
+        "afterBudget": 5,
+        "returned": 5
+      }
+    },
+    {
+      "question": "When did Caroline meet up with her friends, family, and mentors?",
+      "category": "2",
+      "golds": [
+        "The week before 9 June 2023"
+      ],
+      "evidence": [
+        "D3:11"
+      ],
+      "ev_total": 1,
+      "ev_hit": 1,
+      "ev_all": true,
+      "ev_any": true,
+      "blocks": 3,
+      "chars": 3191,
+      "ms": 247,
+      "scores": [
+        1.167,
+        0.94,
+        1.124
+      ],
+      "retrieved_sessions": [
+        3,
+        4,
+        16
+      ],
+      "string_hit": false,
+      "missed_ids": [],
+      "stages": {
+        "candidates": 30,
+        "relevant": 30,
+        "passedGate": 30,
+        "afterMmr": 30,
+        "afterBudget": 3,
+        "returned": 3
+      }
+    },
+    {
+      "question": "How long has Caroline had her current group of friends for?",
+      "category": "2",
+      "golds": [
+        "4 years"
+      ],
+      "evidence": [
+        "D3:13"
+      ],
+      "ev_total": 1,
+      "ev_hit": 1,
+      "ev_all": true,
+      "ev_any": true,
+      "blocks": 3,
+      "chars": 3134,
+      "ms": 389,
+      "scores": [
+        1.147,
+        1.127,
+        0.86
+      ],
+      "retrieved_sessions": [
+        3,
+        6,
+        16
+      ],
+      "string_hit": true,
+      "missed_ids": [],
+      "stages": {
+        "candidates": 28,
+        "relevant": 28,
+        "passedGate": 28,
+        "afterMmr": 28,
+        "afterBudget": 3,
+        "returned": 3
+      }
+    },
+    {
+      "question": "Where did Caroline move from 4 years ago?",
+      "category": "1",
+      "golds": [
+        "Sweden"
+      ],
+      "evidence": [
+        "D3:13",
+        "D4:3"
+      ],
+      "ev_total": 2,
+      "ev_hit": 1,
+      "ev_all": false,
+      "ev_any": true,
+      "blocks": 5,
+      "chars": 2919,
+      "ms": 243,
+      "scores": [
+        1.078,
+        0.898,
+        1.077,
+        1.123,
+        0.48
+      ],
+      "retrieved_sessions": [
+        3,
+        4,
+        7,
+        17
+      ],
+      "string_hit": true,
+      "missed_ids": [
+        "D3:13"
+      ],
+      "stages": {
+        "candidates": 35,
+        "relevant": 35,
+        "passedGate": 34,
+        "afterMmr": 34,
+        "afterBudget": 6,
+        "returned": 5
+      }
+    },
+    {
+      "question": "How long ago was Caroline's 18th birthday?",
+      "category": "2",
+      "golds": [
+        "10 years ago"
+      ],
+      "evidence": [
+        "D4:5"
+      ],
+      "ev_total": 1,
+      "ev_hit": 1,
+      "ev_all": true,
+      "ev_any": true,
+      "blocks": 3,
+      "chars": 3187,
+      "ms": 246,
+      "scores": [
+        1.075,
+        0.949,
+        0.419
+      ],
+      "retrieved_sessions": [
+        1,
+        3,
+        4
+      ],
+      "string_hit": false,
+      "missed_ids": [],
+      "stages": {
+        "candidates": 32,
+        "relevant": 32,
+        "passedGate": 32,
+        "afterMmr": 32,
+        "afterBudget": 3,
+        "returned": 3
+      }
+    },
+    {
+      "question": "What career path has Caroline decided to persue?",
+      "category": "1",
+      "golds": [
+        "counseling or mental health for Transgender people"
+      ],
+      "evidence": [
+        "D4:13",
+        "D1:11"
+      ],
+      "ev_total": 2,
+      "ev_hit": 1,
+      "ev_all": false,
+      "ev_any": true,
+      "blocks": 4,
+      "chars": 3195,
+      "ms": 241,
+      "scores": [
+        1.133,
+        0.94,
+        1.125,
+        0.535
+      ],
+      "retrieved_sessions": [
+        1,
+        4,
+        16,
+        17
+      ],
+      "string_hit": false,
+      "missed_ids": [
+        "D4:13"
+      ],
+      "stages": {
+        "candidates": 35,
+        "relevant": 35,
+        "passedGate": 35,
+        "afterMmr": 35,
+        "afterBudget": 4,
+        "returned": 4
+      }
+    },
+    {
+      "question": "Would Caroline still want to pursue counseling as a career if she hadn't received support growing up?",
+      "category": "3",
+      "golds": [
+        "Likely no"
+      ],
+      "evidence": [
+        "D4:15",
+        "D3:5"
+      ],
+      "ev_total": 2,
+      "ev_hit": 1,
+      "ev_all": false,
+      "ev_any": true,
+      "blocks": 4,
+      "chars": 3170,
+      "ms": 253,
+      "scores": [
+        1.219,
+        1.155,
+        1.205,
+        0.932
+      ],
+      "retrieved_sessions": [
+        4,
+        5,
+        7
+      ],
+      "string_hit": false,
+      "missed_ids": [
+        "D3:5"
+      ],
+      "stages": {
+        "candidates": 31,
+        "relevant": 31,
+        "passedGate": 31,
+        "afterMmr": 31,
+        "afterBudget": 4,
+        "returned": 4
+      }
+    },
+    {
+      "question": "What activities does Melanie partake in?",
+      "category": "1",
+      "golds": [
+        "pottery, camping, painting, swimming"
+      ],
+      "evidence": [
+        "D5:4",
+        "D9:1",
+        "D1:12",
+        "D1:18"
+      ],
+      "ev_total": 4,
+      "ev_hit": 1,
+      "ev_all": false,
+      "ev_any": true,
+      "blocks": 4,
+      "chars": 3158,
+      "ms": 249,
+      "scores": [
+        0.98,
+        0.94,
+        0.943,
+        0.54
+      ],
+      "retrieved_sessions": [
+        5,
+        13,
+        15,
+        17
+      ],
+      "string_hit": false,
+      "missed_ids": [
+        "D9:1",
+        "D1:12",
+        "D1:18"
+      ],
+      "stages": {
+        "candidates": 32,
+        "relevant": 32,
+        "passedGate": 32,
+        "afterMmr": 32,
+        "afterBudget": 4,
+        "returned": 4
+      }
+    },
+    {
+      "question": "When did Melanie sign up for a pottery class?",
+      "category": "2",
+      "golds": [
+        "2 July 2023"
+      ],
+      "evidence": [
+        "D5:4"
+      ],
+      "ev_total": 1,
+      "ev_hit": 1,
+      "ev_all": true,
+      "ev_any": true,
+      "blocks": 3,
+      "chars": 3182,
+      "ms": 376,
+      "scores": [
+        1.186,
+        1.139,
+        0.943
+      ],
+      "retrieved_sessions": [
+        5,
+        16
+      ],
+      "string_hit": false,
+      "missed_ids": [],
+      "stages": {
+        "candidates": 29,
+        "relevant": 29,
+        "passedGate": 29,
+        "afterMmr": 29,
+        "afterBudget": 3,
+        "returned": 3
+      }
+    },
+    {
+      "question": "When is Caroline going to the transgender conference?",
+      "category": "2",
+      "golds": [
+        "July 2023"
+      ],
+      "evidence": [
+        "D5:13"
+      ],
+      "ev_total": 1,
+      "ev_hit": 1,
+      "ev_all": true,
+      "ev_any": true,
+      "blocks": 3,
+      "chars": 3105,
+      "ms": 385,
+      "scores": [
+        1.151,
+        1.206,
+        0.94
+      ],
+      "retrieved_sessions": [
+        3,
+        5,
+        11
+      ],
+      "string_hit": true,
+      "missed_ids": [],
+      "stages": {
+        "candidates": 30,
+        "relevant": 30,
+        "passedGate": 30,
+        "afterMmr": 30,
+        "afterBudget": 3,
+        "returned": 3
+      }
+    },
+    {
+      "question": "Where has Melanie camped?",
+      "category": "1",
+      "golds": [
+        "beach, mountains, forest"
+      ],
+      "evidence": [
+        "D6:16",
+        "D4:6",
+        "D8:32"
+      ],
+      "ev_total": 3,
+      "ev_hit": 0,
+      "ev_all": false,
+      "ev_any": false,
+      "blocks": 4,
+      "chars": 3135,
+      "ms": 251,
+      "scores": [
+        0.763,
+        0.566,
+        0.454,
+        0.511
+      ],
+      "retrieved_sessions": [
+        6,
+        14,
+        17,
+        19
+      ],
+      "string_hit": false,
+      "missed_ids": [
+        "D6:16",
+        "D4:6",
+        "D8:32"
+      ],
+      "stages": {
+        "candidates": 35,
+        "relevant": 35,
+        "passedGate": 33,
+        "afterMmr": 33,
+        "afterBudget": 4,
+        "returned": 4
+      }
+    },
+    {
+      "question": "What do Melanie's kids like?",
+      "category": "1",
+      "golds": [
+        "dinosaurs, nature"
+      ],
+      "evidence": [
+        "D6:6",
+        "D4:8"
+      ],
+      "ev_total": 2,
+      "ev_hit": 1,
+      "ev_all": false,
+      "ev_any": true,
+      "blocks": 3,
+      "chars": 3181,
+      "ms": 240,
+      "scores": [
+        1.188,
+        1.168,
+        1.142
+      ],
+      "retrieved_sessions": [
+        4,
+        8,
+        18
+      ],
+      "string_hit": false,
+      "missed_ids": [
+        "D6:6"
+      ],
+      "stages": {
+        "candidates": 29,
+        "relevant": 29,
+        "passedGate": 29,
+        "afterMmr": 29,
+        "afterBudget": 3,
+        "returned": 3
+      }
+    },
+    {
+      "question": "When did Melanie go to the museum?",
+      "category": "2",
+      "golds": [
+        "5 July 2023"
+      ],
+      "evidence": [
+        "D6:4"
+      ],
+      "ev_total": 1,
+      "ev_hit": 1,
+      "ev_all": true,
+      "ev_any": true,
+      "blocks": 4,
+      "chars": 3151,
+      "ms": 247,
+      "scores": [
+        1.145,
+        1.104,
+        0.946,
+        0.507
+      ],
+      "retrieved_sessions": [
+        1,
+        4,
+        6,
+        7
+      ],
+      "string_hit": false,
+      "missed_ids": [],
+      "stages": {
+        "candidates": 33,
+        "relevant": 33,
+        "passedGate": 33,
+        "afterMmr": 33,
+        "afterBudget": 4,
+        "returned": 4
+      }
+    },
+    {
+      "question": "When did Caroline have a picnic?",
+      "category": "2",
+      "golds": [
+        "The week before 6 July 2023"
+      ],
+      "evidence": [
+        "D6:11"
+      ],
+      "ev_total": 1,
+      "ev_hit": 1,
+      "ev_all": true,
+      "ev_any": true,
+      "blocks": 3,
+      "chars": 3159,
+      "ms": 264,
+      "scores": [
+        0.943,
+        1.118,
+        1.123
+      ],
+      "retrieved_sessions": [
+        4,
+        6,
+        14
+      ],
+      "string_hit": false,
+      "missed_ids": [],
+      "stages": {
+        "candidates": 35,
+        "relevant": 35,
+        "passedGate": 35,
+        "afterMmr": 35,
+        "afterBudget": 3,
+        "returned": 3
+      }
+    },
+    {
+      "question": "Would Caroline likely have Dr. Seuss books on her bookshelf?",
+      "category": "3",
+      "golds": [
+        "Yes, since she collects classic children's books"
+      ],
+      "evidence": [
+        "D6:9"
+      ],
+      "ev_total": 1,
+      "ev_hit": 0,
+      "ev_all": false,
+      "ev_any": false,
+      "blocks": 4,
+      "chars": 3139,
+      "ms": 265,
+      "scores": [
+        0.78,
+        0.717,
+        0.635,
+        0.672
+      ],
+      "retrieved_sessions": [
+        6,
+        7,
+        10
+      ],
+      "string_hit": false,
+      "missed_ids": [
+        "D6:9"
+      ],
+      "stages": {
+        "candidates": 34,
+        "relevant": 34,
+        "passedGate": 34,
+        "afterMmr": 34,
+        "afterBudget": 4,
+        "returned": 4
+      }
+    },
+    {
+      "question": "What books has Melanie read?",
+      "category": "1",
+      "golds": [
+        "\"Nothing is Impossible\", \"Charlotte's Web\""
+      ],
+      "evidence": [
+        "D7:8",
+        "D6:10"
+      ],
+      "ev_total": 2,
+      "ev_hit": 0,
+      "ev_all": false,
+      "ev_any": false,
+      "blocks": 5,
+      "chars": 3173,
+      "ms": 268,
+      "scores": [
+        1.177,
+        1.132,
+        0.973,
+        0.441,
+        0.51
+      ],
+      "retrieved_sessions": [
+        4,
+        6,
+        7
+      ],
+      "string_hit": false,
+      "missed_ids": [
+        "D7:8",
+        "D6:10"
+      ],
+      "stages": {
+        "candidates": 32,
+        "relevant": 32,
+        "passedGate": 32,
+        "afterMmr": 32,
+        "afterBudget": 5,
+        "returned": 5
+      }
+    },
+    {
+      "question": "What does Melanie do to destress?",
+      "category": "1",
+      "golds": [
+        "Running, pottery"
+      ],
+      "evidence": [
+        "D7:22",
+        "D5:4"
+      ],
+      "ev_total": 2,
+      "ev_hit": 1,
+      "ev_all": false,
+      "ev_any": true,
+      "blocks": 4,
+      "chars": 3119,
+      "ms": 246,
+      "scores": [
+        1.113,
+        1.086,
+        1.085,
+        0.532
+      ],
+      "retrieved_sessions": [
+        7,
+        10,
+        19
+      ],
+      "string_hit": false,
+      "missed_ids": [
+        "D5:4"
+      ],
+      "stages": {
+        "candidates": 30,
+        "relevant": 30,
+        "passedGate": 30,
+        "afterMmr": 30,
+        "afterBudget": 4,
+        "returned": 4
+      }
+    },
+    {
+      "question": "When did Caroline go to the LGBTQ conference?",
+      "category": "2",
+      "golds": [
+        "10 July 2023"
+      ],
+      "evidence": [
+        "D7:1"
+      ],
+      "ev_total": 1,
+      "ev_hit": 1,
+      "ev_all": true,
+      "ev_any": true,
+      "blocks": 3,
+      "chars": 3138,
+      "ms": 397,
+      "scores": [
+        1.248,
+        1.17,
+        1.166
+      ],
+      "retrieved_sessions": [
+        4,
+        5,
+        7
+      ],
+      "string_hit": false,
+      "missed_ids": [],
+      "stages": {
+        "candidates": 25,
+        "relevant": 25,
+        "passedGate": 25,
+        "afterMmr": 25,
+        "afterBudget": 3,
+        "returned": 3
+      }
+    },
+    {
+      "question": "When did Melanie read the book \"nothing is impossible\"?",
+      "category": "2",
+      "golds": [
+        2022
+      ],
+      "evidence": [
+        "D7:8"
+      ],
+      "ev_total": 1,
+      "ev_hit": 1,
+      "ev_all": true,
+      "ev_any": true,
+      "blocks": 4,
+      "chars": 3161,
+      "ms": 268,
+      "scores": [
+        0.989,
+        0.977,
+        0.709,
+        0.521
+      ],
+      "retrieved_sessions": [
+        6,
+        7,
+        17
+      ],
+      "string_hit": false,
+      "missed_ids": [],
+      "stages": {
+        "candidates": 32,
+        "relevant": 32,
+        "passedGate": 32,
+        "afterMmr": 32,
+        "afterBudget": 4,
+        "returned": 4
+      }
+    },
+    {
+      "question": "Would Caroline pursue writing as a career option?",
+      "category": "3",
+      "golds": [
+        "LIkely no; though she likes reading, she wants to be a counselor"
+      ],
+      "evidence": [
+        "D7:5",
+        "D7:9"
+      ],
+      "ev_total": 2,
+      "ev_hit": 1,
+      "ev_all": false,
+      "ev_any": true,
+      "blocks": 4,
+      "chars": 3042,
+      "ms": 241,
+      "scores": [
+        0.964,
+        1.134,
+        0.88,
+        0.536
+      ],
+      "retrieved_sessions": [
+        4,
+        7,
+        17
+      ],
+      "string_hit": false,
+      "missed_ids": [
+        "D7:9"
+      ],
+      "stages": {
+        "candidates": 33,
+        "relevant": 33,
+        "passedGate": 33,
+        "afterMmr": 33,
+        "afterBudget": 4,
+        "returned": 4
+      }
+    },
+    {
+      "question": "When did Caroline go to the adoption meeting?",
+      "category": "2",
+      "golds": [
+        "The friday before 15 July 2023"
+      ],
+      "evidence": [
+        "D8:9"
+      ],
+      "ev_total": 1,
+      "ev_hit": 1,
+      "ev_all": true,
+      "ev_any": true,
+      "blocks": 4,
+      "chars": 3176,
+      "ms": 241,
+      "scores": [
+        1.145,
+        0.943,
+        1.148,
+        0.528
+      ],
+      "retrieved_sessions": [
+        8,
+        10,
+        13,
+        17
+      ],
+      "string_hit": false,
+      "missed_ids": [],
+      "stages": {
+        "candidates": 30,
+        "relevant": 30,
+        "passedGate": 30,
+        "afterMmr": 30,
+        "afterBudget": 4,
+        "returned": 4
+      }
+    },
+    {
+      "question": "When did Melanie go to the pottery workshop?",
+      "category": "2",
+      "golds": [
+        "The Friday before 15 July 2023"
+      ],
+      "evidence": [
+        "D8:2"
+      ],
+      "ev_total": 1,
+      "ev_hit": 1,
+      "ev_all": true,
+      "ev_any": true,
+      "blocks": 3,
+      "chars": 3187,
+      "ms": 244,
+      "scores": [
+        1.229,
+        0.955,
+        1.132
+      ],
+      "retrieved_sessions": [
+        4,
+        5,
+        8
+      ],
+      "string_hit": false,
+      "missed_ids": [],
+      "stages": {
+        "candidates": 29,
+        "relevant": 29,
+        "passedGate": 29,
+        "afterMmr": 29,
+        "afterBudget": 3,
+        "returned": 3
+      }
+    },
+    {
+      "question": "Would Melanie be considered a member of the LGBTQ community?",
+      "category": "3",
+      "golds": [
+        "Likely no, she does not refer to herself as part of it"
+      ],
+      "evidence": [],
+      "ev_total": 0,
+      "ev_hit": 0,
+      "ev_all": false,
+      "ev_any": false,
+      "blocks": 3,
+      "chars": 3152,
+      "ms": 241,
+      "scores": [
+        1.198,
+        1.151,
+        1.141
+      ],
+      "retrieved_sessions": [
+        7,
+        11,
+        15
+      ],
+      "string_hit": false,
+      "missed_ids": [],
+      "stages": {
+        "candidates": 23,
+        "relevant": 23,
+        "passedGate": 23,
+        "afterMmr": 23,
+        "afterBudget": 3,
+        "returned": 3
+      }
+    },
+    {
+      "question": "When did Melanie go camping in June?",
+      "category": "2",
+      "golds": [
+        "The week before 27 June 2023"
+      ],
+      "evidence": [
+        "D4:8"
+      ],
+      "ev_total": 1,
+      "ev_hit": 0,
+      "ev_all": false,
+      "ev_any": false,
+      "blocks": 4,
+      "chars": 3181,
+      "ms": 239,
+      "scores": [
+        1.109,
+        0.685,
+        1.106,
+        1.103
+      ],
+      "retrieved_sessions": [
+        3,
+        4,
+        6
+      ],
+      "string_hit": false,
+      "missed_ids": [
+        "D4:8"
+      ],
+      "stages": {
+        "candidates": 28,
+        "relevant": 28,
+        "passedGate": 28,
+        "afterMmr": 28,
+        "afterBudget": 4,
+        "returned": 4
+      }
+    },
+    {
+      "question": "What LGBTQ+ events has Caroline participated in?",
+      "category": "1",
+      "golds": [
+        "Pride parade, school speech, support group"
+      ],
+      "evidence": [
+        "D5:1",
+        "D8:17",
+        "D3:1",
+        "D1:3"
+      ],
+      "ev_total": 4,
+      "ev_hit": 1,
+      "ev_all": false,
+      "ev_any": true,
+      "blocks": 3,
+      "chars": 3187,
+      "ms": 238,
+      "scores": [
+        1.211,
+        1.151,
+        0.96
+      ],
+      "retrieved_sessions": [
+        5,
+        7,
+        10
+      ],
+      "string_hit": false,
+      "missed_ids": [
+        "D8:17",
+        "D3:1",
+        "D1:3"
+      ],
+      "stages": {
+        "candidates": 29,
+        "relevant": 29,
+        "passedGate": 29,
+        "afterMmr": 29,
+        "afterBudget": 3,
+        "returned": 3
+      }
+    },
+    {
+      "question": "When did Caroline go to a pride parade during the summer?",
+      "category": "2",
+      "golds": [
+        "The week before 3 July 2023"
+      ],
+      "evidence": [
+        "D5:1"
+      ],
+      "ev_total": 1,
+      "ev_hit": 1,
+      "ev_all": true,
+      "ev_any": true,
+      "blocks": 4,
+      "chars": 3176,
+      "ms": 379,
+      "scores": [
+        1.216,
+        1.159,
+        0.952,
+        0.515
+      ],
+      "retrieved_sessions": [
+        1,
+        5,
+        7,
+        10
+      ],
+      "string_hit": false,
+      "missed_ids": [],
+      "stages": {
+        "candidates": 29,
+        "relevant": 29,
+        "passedGate": 29,
+        "afterMmr": 29,
+        "afterBudget": 4,
+        "returned": 4
+      }
+    },
+    {
+      "question": "What events has Caroline participated in to help children?",
+      "category": "1",
+      "golds": [
+        "Mentoring program, school speech"
+      ],
+      "evidence": [
+        "D9:2",
+        "D3:3"
+      ],
+      "ev_total": 2,
+      "ev_hit": 0,
+      "ev_all": false,
+      "ev_any": false,
+      "blocks": 4,
+      "chars": 3057,
+      "ms": 247,
+      "scores": [
+        1.117,
+        0.946,
+        1.113,
+        0.528
+      ],
+      "retrieved_sessions": [
+        7,
+        8,
+        13
+      ],
+      "string_hit": false,
+      "missed_ids": [
+        "D9:2",
+        "D3:3"
+      ],
+      "stages": {
+        "candidates": 35,
+        "relevant": 35,
+        "passedGate": 35,
+        "afterMmr": 35,
+        "afterBudget": 4,
+        "returned": 4
+      }
+    },
+    {
+      "question": "When did Melanie go camping in July?",
+      "category": "2",
+      "golds": [
+        "two weekends before 17 July 2023"
+      ],
+      "evidence": [
+        "D9:1"
+      ],
+      "ev_total": 1,
+      "ev_hit": 0,
+      "ev_all": false,
+      "ev_any": false,
+      "blocks": 5,
+      "chars": 2943,
+      "ms": 240,
+      "scores": [
+        1.16,
+        1.169,
+        0.949,
+        0.722,
+        0.67
+      ],
+      "retrieved_sessions": [
+        5,
+        6,
+        7,
+        8,
+        10
+      ],
+      "string_hit": false,
+      "missed_ids": [
+        "D9:1"
+      ],
+      "stages": {
+        "candidates": 30,
+        "relevant": 30,
+        "passedGate": 30,
+        "afterMmr": 30,
+        "afterBudget": 6,
+        "returned": 5
+      }
+    },
+    {
+      "question": "When did Caroline join a mentorship program?",
+      "category": "2",
+      "golds": [
+        "The weekend before 17 July 2023"
+      ],
+      "evidence": [
+        "D9:2"
+      ],
+      "ev_total": 1,
+      "ev_hit": 1,
+      "ev_all": true,
+      "ev_any": true,
+      "blocks": 3,
+      "chars": 3109,
+      "ms": 236,
+      "scores": [
+        1.187,
+        1.132,
+        0.981
+      ],
+      "retrieved_sessions": [
+        3,
+        4,
+        9
+      ],
+      "string_hit": false,
+      "missed_ids": [],
+      "stages": {
+        "candidates": 33,
+        "relevant": 33,
+        "passedGate": 33,
+        "afterMmr": 33,
+        "afterBudget": 3,
+        "returned": 3
+      }
+    },
+    {
+      "question": "What did Melanie paint recently?",
+      "category": "1",
+      "golds": [
+        "sunset"
+      ],
+      "evidence": [
+        "D8:6; D9:17"
+      ],
+      "ev_total": 1,
+      "ev_hit": 0,
+      "ev_all": false,
+      "ev_any": false,
+      "blocks": 3,
+      "chars": 2977,
+      "ms": 256,
+      "scores": [
+        1.193,
+        1.174,
+        1.111
+      ],
+      "retrieved_sessions": [
+        13,
+        17
+      ],
+      "string_hit": true,
+      "missed_ids": [
+        "D8:6; D9:17"
+      ],
+      "stages": {
+        "candidates": 33,
+        "relevant": 33,
+        "passedGate": 33,
+        "afterMmr": 33,
+        "afterBudget": 3,
+        "returned": 3
+      }
+    },
+    {
+      "question": "What activities has Melanie done with her family?",
+      "category": "1",
+      "golds": [
+        "Pottery, painting, camping, museum, swimming, hiking"
+      ],
+      "evidence": [
+        "D8:4",
+        "D8:6",
+        "D9:1",
+        "D6:4",
+        "D1:18",
+        "D3:14"
+      ],
+      "ev_total": 6,
+      "ev_hit": 0,
+      "ev_all": false,
+      "ev_any": false,
+      "blocks": 3,
+      "chars": 3152,
+      "ms": 239,
+      "scores": [
+        0.949,
+        0.961,
+        0.943
+      ],
+      "retrieved_sessions": [
+        5,
+        6,
+        16
+      ],
+      "string_hit": false,
+      "missed_ids": [
+        "D8:4",
+        "D8:6",
+        "D9:1",
+        "D6:4",
+        "D1:18",
+        "D3:14"
+      ],
+      "stages": {
+        "candidates": 32,
+        "relevant": 32,
+        "passedGate": 32,
+        "afterMmr": 32,
+        "afterBudget": 3,
+        "returned": 3
+      }
+    },
+    {
+      "question": "In what ways is Caroline participating in the LGBTQ community?",
+      "category": "1",
+      "golds": [
+        "Joining activist group, going to pride parades, participating in an art show, mentoring program"
+      ],
+      "evidence": [
+        "D10:3",
+        "D5:1",
+        "D9:12",
+        "D9:2"
+      ],
+      "ev_total": 4,
+      "ev_hit": 1,
+      "ev_all": false,
+      "ev_any": true,
+      "blocks": 3,
+      "chars": 3000,
+      "ms": 236,
+      "scores": [
+        1.222,
+        1.2,
+        1.195
+      ],
+      "retrieved_sessions": [
+        10,
+        13,
+        16
+      ],
+      "string_hit": false,
+      "missed_ids": [
+        "D5:1",
+        "D9:12",
+        "D9:2"
+      ],
+      "stages": {
+        "candidates": 24,
+        "relevant": 24,
+        "passedGate": 24,
+        "afterMmr": 24,
+        "afterBudget": 3,
+        "returned": 3
+      }
+    },
+    {
+      "question": "How many times has Melanie gone to the beach in 2023?",
+      "category": "1",
+      "golds": [
+        2
+      ],
+      "evidence": [
+        "D10:8",
+        "D6:16"
+      ],
+      "ev_total": 2,
+      "ev_hit": 2,
+      "ev_all": true,
+      "ev_any": true,
+      "blocks": 5,
+      "chars": 3027,
+      "ms": 384,
+      "scores": [
+        1.162,
+        0.952,
+        0.952,
+        1.138,
+        0.96
+      ],
+      "retrieved_sessions": [
+        5,
+        6,
+        7,
+        10,
+        17
+      ],
+      "string_hit": false,
+      "missed_ids": [],
+      "stages": {
+        "candidates": 31,
+        "relevant": 31,
+        "passedGate": 31,
+        "afterMmr": 31,
+        "afterBudget": 6,
+        "returned": 5
+      }
+    },
+    {
+      "question": "When did Caroline join a new activist group?",
+      "category": "2",
+      "golds": [
+        "The Tuesday before 20 July 2023"
+      ],
+      "evidence": [
+        "D10:3"
+      ],
+      "ev_total": 1,
+      "ev_hit": 1,
+      "ev_all": true,
+      "ev_any": true,
+      "blocks": 3,
+      "chars": 3137,
+      "ms": 248,
+      "scores": [
+        1.232,
+        1.102,
+        0.901
+      ],
+      "retrieved_sessions": [
+        1,
+        4,
+        10
+      ],
+      "string_hit": false,
+      "missed_ids": [],
+      "stages": {
+        "candidates": 32,
+        "relevant": 32,
+        "passedGate": 32,
+        "afterMmr": 32,
+        "afterBudget": 3,
+        "returned": 3
+      }
+    },
+    {
+      "question": "Would Melanie be more interested in going to a national park or a theme park?",
+      "category": "3",
+      "golds": [
+        "National park; she likes the outdoors"
+      ],
+      "evidence": [
+        "D10:12",
+        "D10:14"
+      ],
+      "ev_total": 2,
+      "ev_hit": 0,
+      "ev_all": false,
+      "ev_any": false,
+      "blocks": 4,
+      "chars": 2916,
+      "ms": 249,
+      "scores": [
+        1.075,
+        0.946,
+        1.098,
+        0.74
+      ],
+      "retrieved_sessions": [
+        11,
+        15,
+        16,
+        17
+      ],
+      "string_hit": false,
+      "missed_ids": [
+        "D10:12",
+        "D10:14"
+      ],
+      "stages": {
+        "candidates": 32,
+        "relevant": 32,
+        "passedGate": 32,
+        "afterMmr": 32,
+        "afterBudget": 4,
+        "returned": 4
+      }
+    },
+    {
+      "question": "What kind of art does Caroline make?",
+      "category": "1",
+      "golds": [
+        "abstract art"
+      ],
+      "evidence": [
+        "D11:12",
+        "D11:8",
+        "D9:14"
+      ],
+      "ev_total": 3,
+      "ev_hit": 0,
+      "ev_all": false,
+      "ev_any": false,
+      "blocks": 4,
+      "chars": 3100,
+      "ms": 245,
+      "scores": [
+        1.124,
+        0.94,
+        0.855,
+        0.531
+      ],
+      "retrieved_sessions": [
+        2,
+        5,
+        9,
+        14
+      ],
+      "string_hit": false,
+      "missed_ids": [
+        "D11:12",
+        "D11:8",
+        "D9:14"
+      ],
+      "stages": {
+        "candidates": 29,
+        "relevant": 29,
+        "passedGate": 29,
+        "afterMmr": 29,
+        "afterBudget": 4,
+        "returned": 4
+      }
+    },
+    {
+      "question": "When is Melanie's daughter's birthday?",
+      "category": "2",
+      "golds": [
+        "13 August"
+      ],
+      "evidence": [
+        "D11:1"
+      ],
+      "ev_total": 1,
+      "ev_hit": 1,
+      "ev_all": true,
+      "ev_any": true,
+      "blocks": 3,
+      "chars": 3142,
+      "ms": 257,
+      "scores": [
+        1.089,
+        0.949,
+        0.963
+      ],
+      "retrieved_sessions": [
+        4,
+        10,
+        11
+      ],
+      "string_hit": false,
+      "missed_ids": [],
+      "stages": {
+        "candidates": 35,
+        "relevant": 35,
+        "passedGate": 35,
+        "afterMmr": 35,
+        "afterBudget": 3,
+        "returned": 3
+      }
+    },
+    {
+      "question": "When did Caroline attend a pride parade in August?",
+      "category": "2",
+      "golds": [
+        "The Friday before 14 August 2023"
+      ],
+      "evidence": [
+        "D11:4"
+      ],
+      "ev_total": 1,
+      "ev_hit": 1,
+      "ev_all": true,
+      "ev_any": true,
+      "blocks": 3,
+      "chars": 3033,
+      "ms": 255,
+      "scores": [
+        1.182,
+        1.205,
+        1.141
+      ],
+      "retrieved_sessions": [
+        8,
+        11,
+        13
+      ],
+      "string_hit": false,
+      "missed_ids": [],
+      "stages": {
+        "candidates": 27,
+        "relevant": 27,
+        "passedGate": 27,
+        "afterMmr": 27,
+        "afterBudget": 3,
+        "returned": 3
+      }
+    },
+    {
+      "question": "Would Melanie be considered an ally to the transgender community?",
+      "category": "3",
+      "golds": [
+        "Yes, she is supportive"
+      ],
+      "evidence": [],
+      "ev_total": 0,
+      "ev_hit": 0,
+      "ev_all": false,
+      "ev_any": false,
+      "blocks": 3,
+      "chars": 3050,
+      "ms": 398,
+      "scores": [
+        1.214,
+        1.207,
+        1.16
+      ],
+      "retrieved_sessions": [
+        3,
+        13,
+        14
+      ],
+      "string_hit": false,
+      "missed_ids": [],
+      "stages": {
+        "candidates": 26,
+        "relevant": 26,
+        "passedGate": 26,
+        "afterMmr": 26,
+        "afterBudget": 3,
+        "returned": 3
+      }
+    },
+    {
+      "question": "Who supports Caroline when she has a negative experience?",
+      "category": "1",
+      "golds": [
+        "Her mentors, family, and friends"
+      ],
+      "evidence": [
+        "D12:1",
+        "D3:11"
+      ],
+      "ev_total": 2,
+      "ev_hit": 0,
+      "ev_all": false,
+      "ev_any": false,
+      "blocks": 4,
+      "chars": 2966,
+      "ms": 246,
+      "scores": [
+        1.139,
+        1.135,
+        1.192,
+        0.557
+      ],
+      "retrieved_sessions": [
+        3,
+        7,
+        19
+      ],
+      "string_hit": false,
+      "missed_ids": [
+        "D12:1",
+        "D3:11"
+      ],
+      "stages": {
+        "candidates": 32,
+        "relevant": 32,
+        "passedGate": 32,
+        "afterMmr": 32,
+        "afterBudget": 4,
+        "returned": 4
+      }
+    },
+    {
+      "question": "What types of pottery have Melanie and her kids made?",
+      "category": "1",
+      "golds": [
+        "bowls, cup"
+      ],
+      "evidence": [
+        "D12:14",
+        "D8:4",
+        "D5:6"
+      ],
+      "ev_total": 3,
+      "ev_hit": 1,
+      "ev_all": false,
+      "ev_any": true,
+      "blocks": 3,
+      "chars": 3141,
+      "ms": 265,
+      "scores": [
+        1.249,
+        1.119,
+        1.123
+      ],
+      "retrieved_sessions": [
+        5,
+        8,
+        16
+      ],
+      "string_hit": false,
+      "missed_ids": [
+        "D12:14",
+        "D5:6"
+      ],
+      "stages": {
+        "candidates": 28,
+        "relevant": 28,
+        "passedGate": 28,
+        "afterMmr": 28,
+        "afterBudget": 3,
+        "returned": 3
+      }
+    },
+    {
+      "question": "When did Caroline and Melanie go to a pride fesetival together?",
+      "category": "2",
+      "golds": [
+        2022
+      ],
+      "evidence": [
+        "D12:15"
+      ],
+      "ev_total": 1,
+      "ev_hit": 0,
+      "ev_all": false,
+      "ev_any": false,
+      "blocks": 5,
+      "chars": 3030,
+      "ms": 239,
+      "scores": [
+        1.217,
+        1.198,
+        1.166,
+        1.17,
+        1.17
+      ],
+      "retrieved_sessions": [
+        4,
+        5,
+        10,
+        17
+      ],
+      "string_hit": false,
+      "missed_ids": [
+        "D12:15"
+      ],
+      "stages": {
+        "candidates": 30,
+        "relevant": 30,
+        "passedGate": 30,
+        "afterMmr": 30,
+        "afterBudget": 6,
+        "returned": 5
+      }
+    },
+    {
+      "question": "What would Caroline's political leaning likely be?",
+      "category": "3",
+      "golds": [
+        "Liberal"
+      ],
+      "evidence": [
+        "D12:1"
+      ],
+      "ev_total": 1,
+      "ev_hit": 0,
+      "ev_all": false,
+      "ev_any": false,
+      "blocks": 5,
+      "chars": 3062,
+      "ms": 255,
+      "scores": [
+        0.952,
+        0.919,
+        0.807,
+        0.788,
+        0.508
+      ],
+      "retrieved_sessions": [
+        7,
+        8,
+        10,
+        17,
+        19
+      ],
+      "string_hit": false,
+      "missed_ids": [
+        "D12:1"
+      ],
+      "stages": {
+        "candidates": 35,
+        "relevant": 35,
+        "passedGate": 35,
+        "afterMmr": 35,
+        "afterBudget": 5,
+        "returned": 5
+      }
+    },
+    {
+      "question": "What has Melanie painted?",
+      "category": "1",
+      "golds": [
+        "Horse, sunset, sunrise"
+      ],
+      "evidence": [
+        "D13:8",
+        "D8:6",
+        "D1:12"
+      ],
+      "ev_total": 3,
+      "ev_hit": 0,
+      "ev_all": false,
+      "ev_any": false,
+      "blocks": 4,
+      "chars": 3084,
+      "ms": 246,
+      "scores": [
+        1.195,
+        0.952,
+        1.08,
+        0.589
+      ],
+      "retrieved_sessions": [
+        4,
+        6,
+        9,
+        17
+      ],
+      "string_hit": false,
+      "missed_ids": [
+        "D13:8",
+        "D8:6",
+        "D1:12"
+      ],
+      "stages": {
+        "candidates": 33,
+        "relevant": 33,
+        "passedGate": 32,
+        "afterMmr": 32,
+        "afterBudget": 4,
+        "returned": 4
+      }
+    },
+    {
+      "question": "What are Melanie's pets' names?",
+      "category": "1",
+      "golds": [
+        "Oliver, Luna, Bailey"
+      ],
+      "evidence": [
+        "D13:4",
+        "D7:18"
+      ],
+      "ev_total": 2,
+      "ev_hit": 2,
+      "ev_all": true,
+      "ev_any": true,
+      "blocks": 3,
+      "chars": 3136,
+      "ms": 404,
+      "scores": [
+        1.167,
+        1.132,
+        1.09
+      ],
+      "retrieved_sessions": [
+        7,
+        10,
+        13
+      ],
+      "string_hit": false,
+      "missed_ids": [],
+      "stages": {
+        "candidates": 34,
+        "relevant": 34,
+        "passedGate": 34,
+        "afterMmr": 34,
+        "afterBudget": 3,
+        "returned": 3
+      }
+    },
+    {
+      "question": "When did Caroline apply to adoption agencies?",
+      "category": "2",
+      "golds": [
+        "The week of 23 August 2023"
+      ],
+      "evidence": [
+        "D13:1"
+      ],
+      "ev_total": 1,
+      "ev_hit": 1,
+      "ev_all": true,
+      "ev_any": true,
+      "blocks": 3,
+      "chars": 3130,
+      "ms": 240,
+      "scores": [
+        1.206,
+        1.18,
+        1.107
+      ],
+      "retrieved_sessions": [
+        2,
+        13
+      ],
+      "string_hit": false,
+      "missed_ids": [],
+      "stages": {
+        "candidates": 31,
+        "relevant": 31,
+        "passedGate": 31,
+        "afterMmr": 31,
+        "afterBudget": 3,
+        "returned": 3
+      }
+    },
+    {
+      "question": "When did Caroline draw a self-portrait?",
+      "category": "2",
+      "golds": [
+        "The week before 23 August 2023"
+      ],
+      "evidence": [
+        "D13:11"
+      ],
+      "ev_total": 1,
+      "ev_hit": 1,
+      "ev_all": true,
+      "ev_any": true,
+      "blocks": 3,
+      "chars": 3086,
+      "ms": 386,
+      "scores": [
+        1.137,
+        1.119,
+        1.037
+      ],
+      "retrieved_sessions": [
+        2,
+        11,
+        13
+      ],
+      "string_hit": false,
+      "missed_ids": [],
+      "stages": {
+        "candidates": 29,
+        "relevant": 29,
+        "passedGate": 29,
+        "afterMmr": 29,
+        "afterBudget": 3,
+        "returned": 3
+      }
+    },
+    {
+      "question": "What subject have Caroline and Melanie both painted?",
+      "category": "1",
+      "golds": [
+        "Sunsets"
+      ],
+      "evidence": [
+        "D14:5",
+        "D8:6"
+      ],
+      "ev_total": 2,
+      "ev_hit": 1,
+      "ev_all": false,
+      "ev_any": true,
+      "blocks": 3,
+      "chars": 3188,
+      "ms": 241,
+      "scores": [
+        1.19,
+        1.179,
+        1.176
+      ],
+      "retrieved_sessions": [
+        1,
+        14,
+        17
+      ],
+      "string_hit": true,
+      "missed_ids": [
+        "D8:6"
+      ],
+      "stages": {
+        "candidates": 32,
+        "relevant": 32,
+        "passedGate": 32,
+        "afterMmr": 32,
+        "afterBudget": 3,
+        "returned": 3
+      }
+    },
+    {
+      "question": "What symbols are important to Caroline?",
+      "category": "1",
+      "golds": [
+        "Rainbow flag, transgender symbol"
+      ],
+      "evidence": [
+        "D14:15",
+        "D4:1"
+      ],
+      "ev_total": 2,
+      "ev_hit": 1,
+      "ev_all": false,
+      "ev_any": true,
+      "blocks": 3,
+      "chars": 3198,
+      "ms": 246,
+      "scores": [
+        1.121,
+        1.056,
+        0.952
+      ],
+      "retrieved_sessions": [
+        3,
+        7,
+        14
+      ],
+      "string_hit": false,
+      "missed_ids": [
+        "D4:1"
+      ],
+      "stages": {
+        "candidates": 31,
+        "relevant": 31,
+        "passedGate": 31,
+        "afterMmr": 31,
+        "afterBudget": 3,
+        "returned": 3
+      }
+    },
+    {
+      "question": "When did Caroline encounter people on a hike and have a negative experience?",
+      "category": "2",
+      "golds": [
+        "The week before 25 August 2023"
+      ],
+      "evidence": [
+        "D14:1"
+      ],
+      "ev_total": 1,
+      "ev_hit": 0,
+      "ev_all": false,
+      "ev_any": false,
+      "blocks": 3,
+      "chars": 3152,
+      "ms": 242,
+      "scores": [
+        1.128,
+        1.138,
+        1.116
+      ],
+      "retrieved_sessions": [
+        4,
+        8,
+        12
+      ],
+      "string_hit": false,
+      "missed_ids": [
+        "D14:1"
+      ],
+      "stages": {
+        "candidates": 33,
+        "relevant": 33,
+        "passedGate": 33,
+        "afterMmr": 33,
+        "afterBudget": 3,
+        "returned": 3
+      }
+    },
+    {
+      "question": "When did Melanie make a plate in pottery class?",
+      "category": "2",
+      "golds": [
+        "24 August 2023"
+      ],
+      "evidence": [
+        "D14:4"
+      ],
+      "ev_total": 1,
+      "ev_hit": 1,
+      "ev_all": true,
+      "ev_any": true,
+      "blocks": 4,
+      "chars": 3128,
+      "ms": 261,
+      "scores": [
+        1.207,
+        1.095,
+        0.946,
+        1.077
+      ],
+      "retrieved_sessions": [
+        2,
+        5,
+        14
+      ],
+      "string_hit": false,
+      "missed_ids": [],
+      "stages": {
+        "candidates": 30,
+        "relevant": 30,
+        "passedGate": 30,
+        "afterMmr": 30,
+        "afterBudget": 4,
+        "returned": 4
+      }
+    },
+    {
+      "question": "Would Caroline be considered religious?",
+      "category": "3",
+      "golds": [
+        "Somewhat, but not extremely religious"
+      ],
+      "evidence": [
+        "D14:19",
+        "D12:1"
+      ],
+      "ev_total": 2,
+      "ev_hit": 1,
+      "ev_all": false,
+      "ev_any": true,
+      "blocks": 5,
+      "chars": 3132,
+      "ms": 258,
+      "scores": [
+        1.031,
+        0.995,
+        1.014,
+        0.862,
+        0.5
+      ],
+      "retrieved_sessions": [
+        7,
+        8,
+        12,
+        17,
+        19
+      ],
+      "string_hit": false,
+      "missed_ids": [
+        "D14:19"
+      ],
+      "stages": {
+        "candidates": 31,
+        "relevant": 31,
+        "passedGate": 28,
+        "afterMmr": 28,
+        "afterBudget": 5,
+        "returned": 5
+      }
+    },
+    {
+      "question": "What instruments does Melanie play?",
+      "category": "1",
+      "golds": [
+        "clarinet and violin"
+      ],
+      "evidence": [
+        "D15:26",
+        "D2:5"
+      ],
+      "ev_total": 2,
+      "ev_hit": 1,
+      "ev_all": false,
+      "ev_any": true,
+      "blocks": 5,
+      "chars": 2896,
+      "ms": 389,
+      "scores": [
+        1.166,
+        1.132,
+        1.017,
+        0.519,
+        0.522
+      ],
+      "retrieved_sessions": [
+        4,
+        7,
+        15,
+        17
+      ],
+      "string_hit": false,
+      "missed_ids": [
+        "D2:5"
+      ],
+      "stages": {
+        "candidates": 29,
+        "relevant": 29,
+        "passedGate": 29,
+        "afterMmr": 29,
+        "afterBudget": 6,
+        "returned": 5
+      }
+    },
+    {
+      "question": "What musical artists/bands has Melanie seen?",
+      "category": "1",
+      "golds": [
+        "Summer Sounds, Matt Patterson"
+      ],
+      "evidence": [
+        "D15:16",
+        "D11:3"
+      ],
+      "ev_total": 2,
+      "ev_hit": 1,
+      "ev_all": false,
+      "ev_any": true,
+      "blocks": 4,
+      "chars": 3110,
+      "ms": 257,
+      "scores": [
+        0.738,
+        0.78,
+        0.391,
+        0.532
+      ],
+      "retrieved_sessions": [
+        7,
+        14,
+        15,
+        19
+      ],
+      "string_hit": false,
+      "missed_ids": [
+        "D11:3"
+      ],
+      "stages": {
+        "candidates": 34,
+        "relevant": 34,
+        "passedGate": 34,
+        "afterMmr": 34,
+        "afterBudget": 4,
+        "returned": 4
+      }
+    },
+    {
+      "question": "When did Melanie go to the park?",
+      "category": "2",
+      "golds": [
+        "27 August 2023"
+      ],
+      "evidence": [
+        "D15:2"
+      ],
+      "ev_total": 1,
+      "ev_hit": 1,
+      "ev_all": true,
+      "ev_any": true,
+      "blocks": 5,
+      "chars": 3187,
+      "ms": 251,
+      "scores": [
+        1.153,
+        1.114,
+        1.105,
+        1.123,
+        0.554
+      ],
+      "retrieved_sessions": [
+        1,
+        5,
+        7,
+        15,
+        16
+      ],
+      "string_hit": false,
+      "missed_ids": [],
+      "stages": {
+        "candidates": 31,
+        "relevant": 31,
+        "passedGate": 31,
+        "afterMmr": 31,
+        "afterBudget": 5,
+        "returned": 5
+      }
+    },
+    {
+      "question": "When is Caroline's youth center putting on a talent show?",
+      "category": "2",
+      "golds": [
+        "September 2023"
+      ],
+      "evidence": [
+        "D15:11"
+      ],
+      "ev_total": 1,
+      "ev_hit": 1,
+      "ev_all": true,
+      "ev_any": true,
+      "blocks": 4,
+      "chars": 3143,
+      "ms": 253,
+      "scores": [
+        1.153,
+        1.092,
+        1.088,
+        1.092
+      ],
+      "retrieved_sessions": [
+        9,
+        15,
+        19
+      ],
+      "string_hit": false,
+      "missed_ids": [],
+      "stages": {
+        "candidates": 32,
+        "relevant": 32,
+        "passedGate": 32,
+        "afterMmr": 32,
+        "afterBudget": 4,
+        "returned": 4
+      }
+    },
+    {
+      "question": "Would Melanie likely enjoy the song \"The Four Seasons\" by Vivaldi?",
+      "category": "3",
+      "golds": [
+        "Yes; it's classical music"
+      ],
+      "evidence": [
+        "D15:28"
+      ],
+      "ev_total": 1,
+      "ev_hit": 1,
+      "ev_all": true,
+      "ev_any": true,
+      "blocks": 3,
+      "chars": 3134,
+      "ms": 263,
+      "scores": [
+        0.946,
+        0.791,
+        0.949
+      ],
+      "retrieved_sessions": [
+        1,
+        10,
+        15
+      ],
+      "string_hit": false,
+      "missed_ids": [],
+      "stages": {
+        "candidates": 31,
+        "relevant": 31,
+        "passedGate": 30,
+        "afterMmr": 30,
+        "afterBudget": 3,
+        "returned": 3
+      }
+    },
+    {
+      "question": "What are some changes Caroline has faced during her transition journey?",
+      "category": "1",
+      "golds": [
+        "Changes to her body, losing unsupportive friends"
+      ],
+      "evidence": [
+        "D16:15",
+        "D11:14"
+      ],
+      "ev_total": 2,
+      "ev_hit": 0,
+      "ev_all": false,
+      "ev_any": false,
+      "blocks": 3,
+      "chars": 2969,
+      "ms": 263,
+      "scores": [
+        1.182,
+        0.878,
+        0.85
+      ],
+      "retrieved_sessions": [
+        7,
+        16,
+        19
+      ],
+      "string_hit": false,
+      "missed_ids": [
+        "D16:15",
+        "D11:14"
+      ],
+      "stages": {
+        "candidates": 29,
+        "relevant": 29,
+        "passedGate": 29,
+        "afterMmr": 29,
+        "afterBudget": 3,
+        "returned": 3
+      }
+    },
+    {
+      "question": "What does Melanie do with her family on hikes?",
+      "category": "1",
+      "golds": [
+        "Roast marshmallows, tell stories"
+      ],
+      "evidence": [
+        "D16:4",
+        "D10:12"
+      ],
+      "ev_total": 2,
+      "ev_hit": 0,
+      "ev_all": false,
+      "ev_any": false,
+      "blocks": 3,
+      "chars": 3187,
+      "ms": 332,
+      "scores": [
+        1.212,
+        1.157,
+        1.191
+      ],
+      "retrieved_sessions": [
+        4,
+        18
+      ],
+      "string_hit": false,
+      "missed_ids": [
+        "D16:4",
+        "D10:12"
+      ],
+      "stages": {
+        "candidates": 27,
+        "relevant": 27,
+        "passedGate": 27,
+        "afterMmr": 27,
+        "afterBudget": 3,
+        "returned": 3
+      }
+    },
+    {
+      "question": "When did Caroline go biking with friends?",
+      "category": "2",
+      "golds": [
+        "The weekend before 13 September 2023"
+      ],
+      "evidence": [
+        "D16:1"
+      ],
+      "ev_total": 1,
+      "ev_hit": 1,
+      "ev_all": true,
+      "ev_any": true,
+      "blocks": 3,
+      "chars": 3157,
+      "ms": 268,
+      "scores": [
+        1.158,
+        1.141,
+        1.13
+      ],
+      "retrieved_sessions": [
+        6,
+        16
+      ],
+      "string_hit": false,
+      "missed_ids": [],
+      "stages": {
+        "candidates": 31,
+        "relevant": 31,
+        "passedGate": 30,
+        "afterMmr": 30,
+        "afterBudget": 3,
+        "returned": 3
+      }
+    },
+    {
+      "question": "How long has Melanie been practicing art?",
+      "category": "2",
+      "golds": [
+        "Since 2016"
+      ],
+      "evidence": [
+        "D16:8"
+      ],
+      "ev_total": 1,
+      "ev_hit": 1,
+      "ev_all": true,
+      "ev_any": true,
+      "blocks": 3,
+      "chars": 3112,
+      "ms": 258,
+      "scores": [
+        1.208,
+        0.949,
+        0.637
+      ],
+      "retrieved_sessions": [
+        13,
+        15,
+        16
+      ],
+      "string_hit": false,
+      "missed_ids": [],
+      "stages": {
+        "candidates": 28,
+        "relevant": 28,
+        "passedGate": 28,
+        "afterMmr": 28,
+        "afterBudget": 3,
+        "returned": 3
+      }
+    },
+    {
+      "question": "What personality traits might Melanie say Caroline has?",
+      "category": "3",
+      "golds": [
+        "Thoughtful, authentic, driven"
+      ],
+      "evidence": [
+        "D16:18",
+        "D13:16",
+        "D7:4"
+      ],
+      "ev_total": 3,
+      "ev_hit": 0,
+      "ev_all": false,
+      "ev_any": false,
+      "blocks": 5,
+      "chars": 3191,
+      "ms": 258,
+      "scores": [
+        0.686,
+        0.779,
+        0.603,
+        0.846,
+        0.615
+      ],
+      "retrieved_sessions": [
+        4,
+        7,
+        10,
+        16,
+        19
+      ],
+      "string_hit": false,
+      "missed_ids": [
+        "D16:18",
+        "D13:16",
+        "D7:4"
+      ],
+      "stages": {
+        "candidates": 32,
+        "relevant": 32,
+        "passedGate": 32,
+        "afterMmr": 32,
+        "afterBudget": 5,
+        "returned": 5
+      }
+    },
+    {
+      "question": "What transgender-specific events has Caroline attended?",
+      "category": "1",
+      "golds": [
+        "Poetry reading, conference"
+      ],
+      "evidence": [
+        "D17:19",
+        "D15:13"
+      ],
+      "ev_total": 2,
+      "ev_hit": 0,
+      "ev_all": false,
+      "ev_any": false,
+      "blocks": 3,
+      "chars": 3183,
+      "ms": 242,
+      "scores": [
+        1.062,
+        0.948,
+        0.79
+      ],
+      "retrieved_sessions": [
+        1,
+        7,
+        14
+      ],
+      "string_hit": false,
+      "missed_ids": [
+        "D17:19",
+        "D15:13"
+      ],
+      "stages": {
+        "candidates": 29,
+        "relevant": 29,
+        "passedGate": 29,
+        "afterMmr": 29,
+        "afterBudget": 3,
+        "returned": 3
+      }
+    },
+    {
+      "question": "What book did Melanie read from Caroline's suggestion?",
+      "category": "1",
+      "golds": [
+        "\"Becoming Nicole\""
+      ],
+      "evidence": [
+        "D7:11",
+        "D17:10"
+      ],
+      "ev_total": 2,
+      "ev_hit": 1,
+      "ev_all": false,
+      "ev_any": true,
+      "blocks": 4,
+      "chars": 3161,
+      "ms": 394,
+      "scores": [
+        1.033,
+        1.163,
+        0.663,
+        0.601
+      ],
+      "retrieved_sessions": [
+        6,
+        7,
+        17
+      ],
+      "string_hit": false,
+      "missed_ids": [
+        "D7:11"
+      ],
+      "stages": {
+        "candidates": 32,
+        "relevant": 32,
+        "passedGate": 32,
+        "afterMmr": 32,
+        "afterBudget": 4,
+        "returned": 4
+      }
+    },
+    {
+      "question": "When did Melanie's friend adopt a child?",
+      "category": "2",
+      "golds": [
+        2022
+      ],
+      "evidence": [
+        "D17:3"
+      ],
+      "ev_total": 1,
+      "ev_hit": 1,
+      "ev_all": true,
+      "ev_any": true,
+      "blocks": 4,
+      "chars": 3184,
+      "ms": 261,
+      "scores": [
+        1.222,
+        1.108,
+        1.135,
+        0.54
+      ],
+      "retrieved_sessions": [
+        7,
+        8,
+        16,
+        17
+      ],
+      "string_hit": false,
+      "missed_ids": [],
+      "stages": {
+        "candidates": 33,
+        "relevant": 33,
+        "passedGate": 33,
+        "afterMmr": 33,
+        "afterBudget": 4,
+        "returned": 4
+      }
+    },
+    {
+      "question": "When did Melanie get hurt?",
+      "category": "2",
+      "golds": [
+        "September 2023"
+      ],
+      "evidence": [
+        "D17:8"
+      ],
+      "ev_total": 1,
+      "ev_hit": 1,
+      "ev_all": true,
+      "ev_any": true,
+      "blocks": 5,
+      "chars": 3025,
+      "ms": 262,
+      "scores": [
+        0.828,
+        0.911,
+        0.497,
+        0.555,
+        0.526
+      ],
+      "retrieved_sessions": [
+        7,
+        17,
+        18,
+        19
+      ],
+      "string_hit": false,
+      "missed_ids": [],
+      "stages": {
+        "candidates": 37,
+        "relevant": 37,
+        "passedGate": 35,
+        "afterMmr": 35,
+        "afterBudget": 5,
+        "returned": 5
+      }
+    },
+    {
+      "question": "When did Melanie's family go on a roadtrip?",
+      "category": "2",
+      "golds": [
+        "The weekend before 20 October 2023"
+      ],
+      "evidence": [
+        "D18:1"
+      ],
+      "ev_total": 1,
+      "ev_hit": 1,
+      "ev_all": true,
+      "ev_any": true,
+      "blocks": 3,
+      "chars": 3150,
+      "ms": 240,
+      "scores": [
+        1.197,
+        1.108,
+        1.177
+      ],
+      "retrieved_sessions": [
+        4,
+        10,
+        18
+      ],
+      "string_hit": false,
+      "missed_ids": [],
+      "stages": {
+        "candidates": 30,
+        "relevant": 30,
+        "passedGate": 30,
+        "afterMmr": 30,
+        "afterBudget": 3,
+        "returned": 3
+      }
+    },
+    {
+      "question": "How many children does Melanie have?",
+      "category": "1",
+      "golds": [
+        3
+      ],
+      "evidence": [
+        "D18:1",
+        "D18:7"
+      ],
+      "ev_total": 2,
+      "ev_hit": 0,
+      "ev_all": false,
+      "ev_any": false,
+      "blocks": 4,
+      "chars": 3115,
+      "ms": 255,
+      "scores": [
+        0.924,
+        1.103,
+        1.114,
+        0.535
+      ],
+      "retrieved_sessions": [
+        3,
+        7,
+        8,
+        10
+      ],
+      "string_hit": false,
+      "missed_ids": [
+        "D18:1",
+        "D18:7"
+      ],
+      "stages": {
+        "candidates": 30,
+        "relevant": 30,
+        "passedGate": 29,
+        "afterMmr": 29,
+        "afterBudget": 4,
+        "returned": 4
+      }
+    },
+    {
+      "question": "When did Melanie go on a hike after the roadtrip?",
+      "category": "1",
+      "golds": [
+        "19 October 2023"
+      ],
+      "evidence": [
+        "D18:17"
+      ],
+      "ev_total": 1,
+      "ev_hit": 0,
+      "ev_all": false,
+      "ev_any": false,
+      "blocks": 3,
+      "chars": 3171,
+      "ms": 255,
+      "scores": [
+        1.149,
+        1.14,
+        1.169
+      ],
+      "retrieved_sessions": [
+        4,
+        12,
+        18
+      ],
+      "string_hit": false,
+      "missed_ids": [
+        "D18:17"
+      ],
+      "stages": {
+        "candidates": 31,
+        "relevant": 31,
+        "passedGate": 31,
+        "afterMmr": 31,
+        "afterBudget": 3,
+        "returned": 3
+      }
+    },
+    {
+      "question": "Would Melanie go on another roadtrip soon?",
+      "category": "3",
+      "golds": [
+        "Likely no; since this one went badly"
+      ],
+      "evidence": [
+        "D18:3",
+        "D18:1"
+      ],
+      "ev_total": 2,
+      "ev_hit": 2,
+      "ev_all": true,
+      "ev_any": true,
+      "blocks": 4,
+      "chars": 3155,
+      "ms": 393,
+      "scores": [
+        0.867,
+        0.871,
+        0.911,
+        1.053
+      ],
+      "retrieved_sessions": [
+        1,
+        8,
+        17,
+        18
+      ],
+      "string_hit": false,
+      "missed_ids": [],
+      "stages": {
+        "candidates": 37,
+        "relevant": 37,
+        "passedGate": 37,
+        "afterMmr": 37,
+        "afterBudget": 4,
+        "returned": 4
+      }
+    },
+    {
+      "question": "What items has Melanie bought?",
+      "category": "1",
+      "golds": [
+        "Figurines, shoes"
+      ],
+      "evidence": [
+        "D19:2",
+        "D7:18"
+      ],
+      "ev_total": 2,
+      "ev_hit": 1,
+      "ev_all": false,
+      "ev_any": true,
+      "blocks": 5,
+      "chars": 3142,
+      "ms": 284,
+      "scores": [
+        0.971,
+        0.791,
+        0.918,
+        0.448,
+        0.544
+      ],
+      "retrieved_sessions": [
+        4,
+        6,
+        7,
+        19
+      ],
+      "string_hit": false,
+      "missed_ids": [
+        "D7:18"
+      ],
+      "stages": {
+        "candidates": 34,
+        "relevant": 34,
+        "passedGate": 34,
+        "afterMmr": 34,
+        "afterBudget": 5,
+        "returned": 5
+      }
+    },
+    {
+      "question": "When did Caroline pass the adoption interview?",
+      "category": "2",
+      "golds": [
+        "The Friday before 22 October 2023"
+      ],
+      "evidence": [
+        "D19:1"
+      ],
+      "ev_total": 1,
+      "ev_hit": 0,
+      "ev_all": false,
+      "ev_any": false,
+      "blocks": 4,
+      "chars": 3115,
+      "ms": 241,
+      "scores": [
+        0.914,
+        1.21,
+        1.151,
+        0.561
+      ],
+      "retrieved_sessions": [
+        7,
+        13,
+        19
+      ],
+      "string_hit": false,
+      "missed_ids": [
+        "D19:1"
+      ],
+      "stages": {
+        "candidates": 29,
+        "relevant": 29,
+        "passedGate": 29,
+        "afterMmr": 29,
+        "afterBudget": 4,
+        "returned": 4
+      }
+    },
+    {
+      "question": "When did Melanie buy the figurines?",
+      "category": "2",
+      "golds": [
+        "21 October 2023"
+      ],
+      "evidence": [
+        "D19:2"
+      ],
+      "ev_total": 1,
+      "ev_hit": 1,
+      "ev_all": true,
+      "ev_any": true,
+      "blocks": 3,
+      "chars": 3147,
+      "ms": 244,
+      "scores": [
+        1.063,
+        1.07,
+        1.065
+      ],
+      "retrieved_sessions": [
+        4,
+        14,
+        19
+      ],
+      "string_hit": false,
+      "missed_ids": [],
+      "stages": {
+        "candidates": 30,
+        "relevant": 30,
+        "passedGate": 30,
+        "afterMmr": 30,
+        "afterBudget": 3,
+        "returned": 3
+      }
+    },
+    {
+      "question": "Would Caroline want to move back to her home country soon?",
+      "category": "3",
+      "golds": [
+        "No; she's in the process of adopting children."
+      ],
+      "evidence": [
+        "D19:1",
+        "D19:3"
+      ],
+      "ev_total": 2,
+      "ev_hit": 2,
+      "ev_all": true,
+      "ev_any": true,
+      "blocks": 3,
+      "chars": 3080,
+      "ms": 386,
+      "scores": [
+        1.126,
+        1.136,
+        0.967
+      ],
+      "retrieved_sessions": [
+        1,
+        8,
+        19
+      ],
+      "string_hit": false,
+      "missed_ids": [],
+      "stages": {
+        "candidates": 31,
+        "relevant": 31,
+        "passedGate": 31,
+        "afterMmr": 31,
+        "afterBudget": 3,
+        "returned": 3
+      }
+    },
+    {
+      "question": "What did the charity race raise awareness for?",
+      "category": "4",
+      "golds": [
+        "mental health"
+      ],
+      "evidence": [
+        "D2:2"
+      ],
+      "ev_total": 1,
+      "ev_hit": 1,
+      "ev_all": true,
+      "ev_any": true,
+      "blocks": 3,
+      "chars": 2949,
+      "ms": 235,
+      "scores": [
+        1.117,
+        1.02,
+        1.007
+      ],
+      "retrieved_sessions": [
+        2,
+        7,
+        13
+      ],
+      "string_hit": true,
+      "missed_ids": [],
+      "stages": {
+        "candidates": 20,
+        "relevant": 19,
+        "passedGate": 19,
+        "afterMmr": 19,
+        "afterBudget": 3,
+        "returned": 3
+      }
+    },
+    {
+      "question": "What did Melanie realize after the charity race?",
+      "category": "4",
+      "golds": [
+        "self-care is important"
+      ],
+      "evidence": [
+        "D2:3"
+      ],
+      "ev_total": 1,
+      "ev_hit": 1,
+      "ev_all": true,
+      "ev_any": true,
+      "blocks": 5,
+      "chars": 3070,
+      "ms": 382,
+      "scores": [
+        1.195,
+        1.088,
+        0.909,
+        0.446,
+        0.552
+      ],
+      "retrieved_sessions": [
+        2,
+        4,
+        7,
+        9,
+        18
+      ],
+      "string_hit": false,
+      "missed_ids": [],
+      "stages": {
+        "candidates": 31,
+        "relevant": 31,
+        "passedGate": 31,
+        "afterMmr": 31,
+        "afterBudget": 5,
+        "returned": 5
+      }
+    },
+    {
+      "question": "How does Melanie prioritize self-care?",
+      "category": "4",
+      "golds": [
+        "by carving out some me-time each day for activities like running, reading, or playing the violin"
+      ],
+      "evidence": [
+        "D2:5"
+      ],
+      "ev_total": 1,
+      "ev_hit": 1,
+      "ev_all": true,
+      "ev_any": true,
+      "blocks": 4,
+      "chars": 3089,
+      "ms": 244,
+      "scores": [
+        0.935,
+        1.085,
+        0.875,
+        0.56
+      ],
+      "retrieved_sessions": [
+        2,
+        7,
+        9,
+        13
+      ],
+      "string_hit": false,
+      "missed_ids": [],
+      "stages": {
+        "candidates": 29,
+        "relevant": 29,
+        "passedGate": 29,
+        "afterMmr": 29,
+        "afterBudget": 4,
+        "returned": 4
+      }
+    },
+    {
+      "question": "What are Caroline's plans for the summer?",
+      "category": "4",
+      "golds": [
+        "researching adoption agencies"
+      ],
+      "evidence": [
+        "D2:8"
+      ],
+      "ev_total": 1,
+      "ev_hit": 1,
+      "ev_all": true,
+      "ev_any": true,
+      "blocks": 4,
+      "chars": 3126,
+      "ms": 237,
+      "scores": [
+        1.124,
+        1.096,
+        1.141,
+        0.555
+      ],
+      "retrieved_sessions": [
+        2,
+        7,
+        13,
+        16
+      ],
+      "string_hit": true,
+      "missed_ids": [],
+      "stages": {
+        "candidates": 31,
+        "relevant": 31,
+        "passedGate": 31,
+        "afterMmr": 31,
+        "afterBudget": 4,
+        "returned": 4
+      }
+    },
+    {
+      "question": "What type of individuals does the adoption agency Caroline is considering support?",
+      "category": "4",
+      "golds": [
+        "LGBTQ+ individuals"
+      ],
+      "evidence": [
+        "D2:12"
+      ],
+      "ev_total": 1,
+      "ev_hit": 1,
+      "ev_all": true,
+      "ev_any": true,
+      "blocks": 3,
+      "chars": 3018,
+      "ms": 242,
+      "scores": [
+        1.214,
+        1.182,
+        1.185
+      ],
+      "retrieved_sessions": [
+        2,
+        13,
+        19
+      ],
+      "string_hit": false,
+      "missed_ids": [],
+      "stages": {
+        "candidates": 27,
+        "relevant": 27,
+        "passedGate": 27,
+        "afterMmr": 27,
+        "afterBudget": 3,
+        "returned": 3
+      }
+    },
+    {
+      "question": "Why did Caroline choose the adoption agency?",
+      "category": "4",
+      "golds": [
+        "because of their inclusivity and support for LGBTQ+ individuals"
+      ],
+      "evidence": [
+        "D2:12"
+      ],
+      "ev_total": 1,
+      "ev_hit": 0,
+      "ev_all": false,
+      "ev_any": false,
+      "blocks": 4,
+      "chars": 2959,
+      "ms": 235,
+      "scores": [
+        1.204,
+        1.202,
+        1.176,
+        0.524
+      ],
+      "retrieved_sessions": [
+        7,
+        13,
+        17,
+        19
+      ],
+      "string_hit": false,
+      "missed_ids": [
+        "D2:12"
+      ],
+      "stages": {
+        "candidates": 30,
+        "relevant": 30,
+        "passedGate": 29,
+        "afterMmr": 29,
+        "afterBudget": 4,
+        "returned": 4
+      }
+    },
+    {
+      "question": "What is Caroline excited about in the adoption process?",
+      "category": "4",
+      "golds": [
+        "creating a family for kids who need one"
+      ],
+      "evidence": [
+        "D2:14"
+      ],
+      "ev_total": 1,
+      "ev_hit": 0,
+      "ev_all": false,
+      "ev_any": false,
+      "blocks": 3,
+      "chars": 3058,
+      "ms": 392,
+      "scores": [
+        1.236,
+        1.219,
+        1.213
+      ],
+      "retrieved_sessions": [
+        2,
+        13,
+        17
+      ],
+      "string_hit": false,
+      "missed_ids": [
+        "D2:14"
+      ],
+      "stages": {
+        "candidates": 30,
+        "relevant": 30,
+        "passedGate": 30,
+        "afterMmr": 30,
+        "afterBudget": 3,
+        "returned": 3
+      }
+    },
+    {
+      "question": "What does Melanie think about Caroline's decision to adopt?",
+      "category": "4",
+      "golds": [
+        "she thinks Caroline is doing something amazing and will be an awesome mom"
+      ],
+      "evidence": [
+        "D2:15"
+      ],
+      "ev_total": 1,
+      "ev_hit": 0,
+      "ev_all": false,
+      "ev_any": false,
+      "blocks": 3,
+      "chars": 3131,
+      "ms": 239,
+      "scores": [
+        1.175,
+        1.215,
+        1.235
+      ],
+      "retrieved_sessions": [
+        8,
+        13
+      ],
+      "string_hit": false,
+      "missed_ids": [
+        "D2:15"
+      ],
+      "stages": {
+        "candidates": 33,
+        "relevant": 33,
+        "passedGate": 33,
+        "afterMmr": 33,
+        "afterBudget": 3,
+        "returned": 3
+      }
+    },
+    {
+      "question": "How long have Mel and her husband been married?",
+      "category": "4",
+      "golds": [
+        "Mel and her husband have been married for 5 years."
+      ],
+      "evidence": [
+        "D3:16"
+      ],
+      "ev_total": 1,
+      "ev_hit": 1,
+      "ev_all": true,
+      "ev_any": true,
+      "blocks": 3,
+      "chars": 2958,
+      "ms": 254,
+      "scores": [
+        1.16,
+        1.059,
+        1.076
+      ],
+      "retrieved_sessions": [
+        3,
+        10,
+        17
+      ],
+      "string_hit": false,
+      "missed_ids": [],
+      "stages": {
+        "candidates": 33,
+        "relevant": 33,
+        "passedGate": 33,
+        "afterMmr": 33,
+        "afterBudget": 3,
+        "returned": 3
+      }
+    },
+    {
+      "question": "What does Caroline's necklace symbolize?",
+      "category": "4",
+      "golds": [
+        "love, faith, and strength"
+      ],
+      "evidence": [
+        "D4:3"
+      ],
+      "ev_total": 1,
+      "ev_hit": 1,
+      "ev_all": true,
+      "ev_any": true,
+      "blocks": 4,
+      "chars": 3102,
+      "ms": 259,
+      "scores": [
+        1.184,
+        1.1,
+        0.939,
+        0.512
+      ],
+      "retrieved_sessions": [
+        4,
+        7,
+        8,
+        13
+      ],
+      "string_hit": true,
+      "missed_ids": [],
+      "stages": {
+        "candidates": 36,
+        "relevant": 36,
+        "passedGate": 36,
+        "afterMmr": 36,
+        "afterBudget": 4,
+        "returned": 4
+      }
+    },
+    {
+      "question": "What country is Caroline's grandma from?",
+      "category": "4",
+      "golds": [
+        "Sweden"
+      ],
+      "evidence": [
+        "D4:3"
+      ],
+      "ev_total": 1,
+      "ev_hit": 1,
+      "ev_all": true,
+      "ev_any": true,
+      "blocks": 3,
+      "chars": 3175,
+      "ms": 247,
+      "scores": [
+        1.115,
+        1.081,
+        1.082
+      ],
+      "retrieved_sessions": [
+        3,
+        4
+      ],
+      "string_hit": true,
+      "missed_ids": [],
+      "stages": {
+        "candidates": 35,
+        "relevant": 35,
+        "passedGate": 35,
+        "afterMmr": 35,
+        "afterBudget": 3,
+        "returned": 3
+      }
+    },
+    {
+      "question": "What was grandma's gift to Caroline?",
+      "category": "4",
+      "golds": [
+        "necklace"
+      ],
+      "evidence": [
+        "D4:3"
+      ],
+      "ev_total": 1,
+      "ev_hit": 1,
+      "ev_all": true,
+      "ev_any": true,
+      "blocks": 4,
+      "chars": 3115,
+      "ms": 273,
+      "scores": [
+        1.188,
+        1.11,
+        1.089,
+        0.533
+      ],
+      "retrieved_sessions": [
+        4,
+        7,
+        13,
+        19
+      ],
+      "string_hit": true,
+      "missed_ids": [],
+      "stages": {
+        "candidates": 33,
+        "relevant": 33,
+        "passedGate": 33,
+        "afterMmr": 33,
+        "afterBudget": 4,
+        "returned": 4
+      }
+    },
+    {
+      "question": "What is Melanie's hand-painted bowl a reminder of?",
+      "category": "4",
+      "golds": [
+        "art and self-expression"
+      ],
+      "evidence": [
+        "D4:5"
+      ],
+      "ev_total": 1,
+      "ev_hit": 1,
+      "ev_all": true,
+      "ev_any": true,
+      "blocks": 4,
+      "chars": 3137,
+      "ms": 384,
+      "scores": [
+        1.172,
+        1.139,
+        1.136,
+        1.137
+      ],
+      "retrieved_sessions": [
+        4,
+        9,
+        12,
+        16
+      ],
+      "string_hit": true,
+      "missed_ids": [],
+      "stages": {
+        "candidates": 29,
+        "relevant": 29,
+        "passedGate": 29,
+        "afterMmr": 29,
+        "afterBudget": 4,
+        "returned": 4
+      }
+    },
+    {
+      "question": "What did Melanie and her family do while camping?",
+      "category": "4",
+      "golds": [
+        "explored nature, roasted marshmallows, and went on a hike"
+      ],
+      "evidence": [
+        "D4:8"
+      ],
+      "ev_total": 1,
+      "ev_hit": 0,
+      "ev_all": false,
+      "ev_any": false,
+      "blocks": 4,
+      "chars": 3060,
+      "ms": 251,
+      "scores": [
+        1.238,
+        1.13,
+        0.961,
+        0.952
+      ],
+      "retrieved_sessions": [
+        4,
+        6,
+        17,
+        18
+      ],
+      "string_hit": false,
+      "missed_ids": [
+        "D4:8"
+      ],
+      "stages": {
+        "candidates": 29,
+        "relevant": 29,
+        "passedGate": 29,
+        "afterMmr": 29,
+        "afterBudget": 4,
+        "returned": 4
+      }
+    },
+    {
+      "question": "What kind of counseling and mental health services is Caroline interested in pursuing?",
+      "category": "4",
+      "golds": [
+        "working with trans people, helping them accept themselves and supporting their mental health"
+      ],
+      "evidence": [
+        "D4:13"
+      ],
+      "ev_total": 1,
+      "ev_hit": 1,
+      "ev_all": true,
+      "ev_any": true,
+      "blocks": 3,
+      "chars": 3095,
+      "ms": 244,
+      "scores": [
+        1.263,
+        1.178,
+        1.225
+      ],
+      "retrieved_sessions": [
+        4,
+        6
+      ],
+      "string_hit": true,
+      "missed_ids": [],
+      "stages": {
+        "candidates": 30,
+        "relevant": 30,
+        "passedGate": 30,
+        "afterMmr": 30,
+        "afterBudget": 3,
+        "returned": 3
+      }
+    },
+    {
+      "question": "What workshop did Caroline attend recently?",
+      "category": "4",
+      "golds": [
+        "LGBTQ+ counseling workshop"
+      ],
+      "evidence": [
+        "D4:13"
+      ],
+      "ev_total": 1,
+      "ev_hit": 1,
+      "ev_all": true,
+      "ev_any": true,
+      "blocks": 3,
+      "chars": 3158,
+      "ms": 260,
+      "scores": [
+        0.981,
+        0.928,
+        0.585
+      ],
+      "retrieved_sessions": [
+        4,
+        8,
+        17
+      ],
+      "string_hit": true,
+      "missed_ids": [],
+      "stages": {
+        "candidates": 34,
+        "relevant": 34,
+        "passedGate": 34,
+        "afterMmr": 34,
+        "afterBudget": 3,
+        "returned": 3
+      }
+    },
+    {
+      "question": "What was discussed in the LGBTQ+ counseling workshop?",
+      "category": "4",
+      "golds": [
+        "therapeutic methods and how to best work with trans people"
+      ],
+      "evidence": [
+        "D4:13"
+      ],
+      "ev_total": 1,
+      "ev_hit": 1,
+      "ev_all": true,
+      "ev_any": true,
+      "blocks": 3,
+      "chars": 3187,
+      "ms": 256,
+      "scores": [
+        1.246,
+        0.952,
+        1.196
+      ],
+      "retrieved_sessions": [
+        4,
+        5,
+        8
+      ],
+      "string_hit": true,
+      "missed_ids": [],
+      "stages": {
+        "candidates": 23,
+        "relevant": 23,
+        "passedGate": 23,
+        "afterMmr": 23,
+        "afterBudget": 3,
+        "returned": 3
+      }
+    },
+    {
+      "question": "What motivated Caroline to pursue counseling?",
+      "category": "4",
+      "golds": [
+        "her own journey and the support she received, and how counseling improved her life"
+      ],
+      "evidence": [
+        "D4:15"
+      ],
+      "ev_total": 1,
+      "ev_hit": 1,
+      "ev_all": true,
+      "ev_any": true,
+      "blocks": 4,
+      "chars": 3133,
+      "ms": 247,
+      "scores": [
+        1.239,
+        1.226,
+        1.164,
+        0.577
+      ],
+      "retrieved_sessions": [
+        4,
+        5,
+        7
+      ],
+      "string_hit": false,
+      "missed_ids": [],
+      "stages": {
+        "candidates": 32,
+        "relevant": 32,
+        "passedGate": 32,
+        "afterMmr": 32,
+        "afterBudget": 4,
+        "returned": 4
+      }
+    },
+    {
+      "question": "What kind of place does Caroline want to create for people?",
+      "category": "4",
+      "golds": [
+        "a safe and inviting place for people to grow"
+      ],
+      "evidence": [
+        "D4:15"
+      ],
+      "ev_total": 1,
+      "ev_hit": 1,
+      "ev_all": true,
+      "ev_any": true,
+      "blocks": 3,
+      "chars": 3100,
+      "ms": 247,
+      "scores": [
+        1.102,
+        1.15,
+        1.142
+      ],
+      "retrieved_sessions": [
+        3,
+        4
+      ],
+      "string_hit": false,
+      "missed_ids": [],
+      "stages": {
+        "candidates": 31,
+        "relevant": 31,
+        "passedGate": 31,
+        "afterMmr": 31,
+        "afterBudget": 3,
+        "returned": 3
+      }
+    },
+    {
+      "question": "Did Melanie make the black and white bowl in the photo?",
+      "category": "4",
+      "golds": [
+        "Yes"
+      ],
+      "evidence": [
+        "D5:8"
+      ],
+      "ev_total": 1,
+      "ev_hit": 1,
+      "ev_all": true,
+      "ev_any": true,
+      "blocks": 4,
+      "chars": 3173,
+      "ms": 258,
+      "scores": [
+        1.102,
+        1.096,
+        1.079,
+        0.523
+      ],
+      "retrieved_sessions": [
+        4,
+        5,
+        7,
+        10
+      ],
+      "string_hit": false,
+      "missed_ids": [],
+      "stages": {
+        "candidates": 33,
+        "relevant": 33,
+        "passedGate": 33,
+        "afterMmr": 33,
+        "afterBudget": 4,
+        "returned": 4
+      }
+    },
+    {
+      "question": "What kind of books does Caroline have in her library?",
+      "category": "4",
+      "golds": [
+        "kids' books - classics, stories from different cultures, educational books"
+      ],
+      "evidence": [
+        "D6:9"
+      ],
+      "ev_total": 1,
+      "ev_hit": 0,
+      "ev_all": false,
+      "ev_any": false,
+      "blocks": 5,
+      "chars": 3117,
+      "ms": 236,
+      "scores": [
+        1.127,
+        1.168,
+        1.081,
+        0.536,
+        0.537
+      ],
+      "retrieved_sessions": [
+        4,
+        5,
+        6,
+        7,
+        17
+      ],
+      "string_hit": false,
+      "missed_ids": [
+        "D6:9"
+      ],
+      "stages": {
+        "candidates": 34,
+        "relevant": 34,
+        "passedGate": 34,
+        "afterMmr": 34,
+        "afterBudget": 5,
+        "returned": 5
+      }
+    },
+    {
+      "question": "What was Melanie's favorite book from her childhood?",
+      "category": "4",
+      "golds": [
+        "\"Charlotte's Web\""
+      ],
+      "evidence": [
+        "D6:10"
+      ],
+      "ev_total": 1,
+      "ev_hit": 1,
+      "ev_all": true,
+      "ev_any": true,
+      "blocks": 3,
+      "chars": 3075,
+      "ms": 261,
+      "scores": [
+        1.18,
+        0.958,
+        0.961
+      ],
+      "retrieved_sessions": [
+        6,
+        7,
+        17
+      ],
+      "string_hit": true,
+      "missed_ids": [],
+      "stages": {
+        "candidates": 33,
+        "relevant": 33,
+        "passedGate": 33,
+        "afterMmr": 33,
+        "afterBudget": 3,
+        "returned": 3
+      }
+    },
+    {
+      "question": "What book did Caroline recommend to Melanie?",
+      "category": "4",
+      "golds": [
+        "\"Becoming Nicole\""
+      ],
+      "evidence": [
+        "D7:11"
+      ],
+      "ev_total": 1,
+      "ev_hit": 1,
+      "ev_all": true,
+      "ev_any": true,
+      "blocks": 3,
+      "chars": 3130,
+      "ms": 397,
+      "scores": [
+        1.222,
+        0.964,
+        1.158
+      ],
+      "retrieved_sessions": [
+        7,
+        17
+      ],
+      "string_hit": true,
+      "missed_ids": [],
+      "stages": {
+        "candidates": 31,
+        "relevant": 31,
+        "passedGate": 31,
+        "afterMmr": 31,
+        "afterBudget": 3,
+        "returned": 3
+      }
+    },
+    {
+      "question": "What did Caroline take away from the book \"Becoming Nicole\"?",
+      "category": "4",
+      "golds": [
+        "Lessons on self-acceptance and finding support"
+      ],
+      "evidence": [
+        "D7:13"
+      ],
+      "ev_total": 1,
+      "ev_hit": 1,
+      "ev_all": true,
+      "ev_any": true,
+      "blocks": 4,
+      "chars": 3026,
+      "ms": 258,
+      "scores": [
+        1.181,
+        1.094,
+        1.098,
+        0.532
+      ],
+      "retrieved_sessions": [
+        7,
+        13,
+        17
+      ],
+      "string_hit": false,
+      "missed_ids": [],
+      "stages": {
+        "candidates": 31,
+        "relevant": 31,
+        "passedGate": 31,
+        "afterMmr": 31,
+        "afterBudget": 4,
+        "returned": 4
+      }
+    },
+    {
+      "question": "What are the new shoes that Melanie got used for?",
+      "category": "4",
+      "golds": [
+        "Running"
+      ],
+      "evidence": [
+        "D7:19"
+      ],
+      "ev_total": 1,
+      "ev_hit": 1,
+      "ev_all": true,
+      "ev_any": true,
+      "blocks": 5,
+      "chars": 3108,
+      "ms": 237,
+      "scores": [
+        1.082,
+        0.949,
+        0.949,
+        0.519,
+        0.533
+      ],
+      "retrieved_sessions": [
+        2,
+        7,
+        13,
+        17
+      ],
+      "string_hit": true,
+      "missed_ids": [],
+      "stages": {
+        "candidates": 34,
+        "relevant": 34,
+        "passedGate": 34,
+        "afterMmr": 34,
+        "afterBudget": 5,
+        "returned": 5
+      }
+    },
+    {
+      "question": "What is Melanie's reason for getting into running?",
+      "category": "4",
+      "golds": [
+        "To de-stress and clear her mind"
+      ],
+      "evidence": [
+        "D7:21"
+      ],
+      "ev_total": 1,
+      "ev_hit": 1,
+      "ev_all": true,
+      "ev_any": true,
+      "blocks": 4,
+      "chars": 3188,
+      "ms": 235,
+      "scores": [
+        1.164,
+        1.149,
+        1.137,
+        0.541
+      ],
+      "retrieved_sessions": [
+        2,
+        7,
+        13
+      ],
+      "string_hit": false,
+      "missed_ids": [],
+      "stages": {
+        "candidates": 31,
+        "relevant": 31,
+        "passedGate": 31,
+        "afterMmr": 31,
+        "afterBudget": 4,
+        "returned": 4
+      }
+    },
+    {
+      "question": "What does Melanie say running has been great for?",
+      "category": "4",
+      "golds": [
+        "Her mental health"
+      ],
+      "evidence": [
+        "D7:24"
+      ],
+      "ev_total": 1,
+      "ev_hit": 1,
+      "ev_all": true,
+      "ev_any": true,
+      "blocks": 4,
+      "chars": 3009,
+      "ms": 245,
+      "scores": [
+        1.188,
+        0.961,
+        0.976,
+        0.566
+      ],
+      "retrieved_sessions": [
+        7,
+        10,
+        19
+      ],
+      "string_hit": false,
+      "missed_ids": [],
+      "stages": {
+        "candidates": 33,
+        "relevant": 33,
+        "passedGate": 33,
+        "afterMmr": 33,
+        "afterBudget": 4,
+        "returned": 4
+      }
+    },
+    {
+      "question": "What did Mel and her kids make during the pottery workshop?",
+      "category": "4",
+      "golds": [
+        "pots"
+      ],
+      "evidence": [
+        "D8:2"
+      ],
+      "ev_total": 1,
+      "ev_hit": 1,
+      "ev_all": true,
+      "ev_any": true,
+      "blocks": 3,
+      "chars": 3162,
+      "ms": 245,
+      "scores": [
+        1.269,
+        1.11,
+        1.129
+      ],
+      "retrieved_sessions": [
+        4,
+        8,
+        16
+      ],
+      "string_hit": true,
+      "missed_ids": [],
+      "stages": {
+        "candidates": 26,
+        "relevant": 26,
+        "passedGate": 26,
+        "afterMmr": 26,
+        "afterBudget": 3,
+        "returned": 3
+      }
+    },
+    {
+      "question": "What kind of pot did Mel and her kids make with clay?",
+      "category": "4",
+      "golds": [
+        "a cup with a dog face on it"
+      ],
+      "evidence": [
+        "D8:4"
+      ],
+      "ev_total": 1,
+      "ev_hit": 1,
+      "ev_all": true,
+      "ev_any": true,
+      "blocks": 3,
+      "chars": 3139,
+      "ms": 245,
+      "scores": [
+        1.144,
+        1.216,
+        1.127
+      ],
+      "retrieved_sessions": [
+        4,
+        5,
+        8
+      ],
+      "string_hit": false,
+      "missed_ids": [],
+      "stages": {
+        "candidates": 30,
+        "relevant": 30,
+        "passedGate": 30,
+        "afterMmr": 30,
+        "afterBudget": 3,
+        "returned": 3
+      }
+    },
+    {
+      "question": "What creative project do Mel and her kids do together besides pottery?",
+      "category": "4",
+      "golds": [
+        "painting"
+      ],
+      "evidence": [
+        "D8:5"
+      ],
+      "ev_total": 1,
+      "ev_hit": 1,
+      "ev_all": true,
+      "ev_any": true,
+      "blocks": 3,
+      "chars": 3148,
+      "ms": 243,
+      "scores": [
+        1.291,
+        1.167,
+        1.151
+      ],
+      "retrieved_sessions": [
+        4,
+        8,
+        12
+      ],
+      "string_hit": true,
+      "missed_ids": [],
+      "stages": {
+        "candidates": 27,
+        "relevant": 27,
+        "passedGate": 27,
+        "afterMmr": 27,
+        "afterBudget": 3,
+        "returned": 3
+      }
+    },
+    {
+      "question": "What did Mel and her kids paint in their latest project in July 2023?",
+      "category": "4",
+      "golds": [
+        "a sunset with a palm tree"
+      ],
+      "evidence": [
+        "D8:6"
+      ],
+      "ev_total": 1,
+      "ev_hit": 1,
+      "ev_all": true,
+      "ev_any": true,
+      "blocks": 5,
+      "chars": 3134,
+      "ms": 252,
+      "scores": [
+        1.262,
+        1.156,
+        1.186,
+        1.14,
+        1.14
+      ],
+      "retrieved_sessions": [
+        5,
+        8,
+        9,
+        10,
+        12
+      ],
+      "string_hit": false,
+      "missed_ids": [],
+      "stages": {
+        "candidates": 28,
+        "relevant": 28,
+        "passedGate": 28,
+        "afterMmr": 28,
+        "afterBudget": 5,
+        "returned": 5
+      }
+    },
+    {
+      "question": "What did Caroline see at the council meeting for adoption?",
+      "category": "4",
+      "golds": [
+        "many people wanting to create loving homes for children in need"
+      ],
+      "evidence": [
+        "D8:9"
+      ],
+      "ev_total": 1,
+      "ev_hit": 1,
+      "ev_all": true,
+      "ev_any": true,
+      "blocks": 3,
+      "chars": 3059,
+      "ms": 254,
+      "scores": [
+        1.15,
+        1.175,
+        1.169
+      ],
+      "retrieved_sessions": [
+        8,
+        13,
+        17
+      ],
+      "string_hit": false,
+      "missed_ids": [],
+      "stages": {
+        "candidates": 30,
+        "relevant": 30,
+        "passedGate": 30,
+        "afterMmr": 30,
+        "afterBudget": 3,
+        "returned": 3
+      }
+    },
+    {
+      "question": "What do sunflowers represent according to Caroline?",
+      "category": "4",
+      "golds": [
+        "warmth and happiness"
+      ],
+      "evidence": [
+        "D8:11"
+      ],
+      "ev_total": 1,
+      "ev_hit": 1,
+      "ev_all": true,
+      "ev_any": true,
+      "blocks": 4,
+      "chars": 3073,
+      "ms": 254,
+      "scores": [
+        1.223,
+        1.106,
+        1.098,
+        0.785
+      ],
+      "retrieved_sessions": [
+        4,
+        6,
+        8,
+        19
+      ],
+      "string_hit": true,
+      "missed_ids": [],
+      "stages": {
+        "candidates": 33,
+        "relevant": 33,
+        "passedGate": 33,
+        "afterMmr": 33,
+        "afterBudget": 4,
+        "returned": 4
+      }
+    },
+    {
+      "question": "Why are flowers important to Melanie?",
+      "category": "4",
+      "golds": [
+        "They remind her to appreciate the small moments and were a part of her wedding decor"
+      ],
+      "evidence": [
+        "D8:12"
+      ],
+      "ev_total": 1,
+      "ev_hit": 1,
+      "ev_all": true,
+      "ev_any": true,
+      "blocks": 3,
+      "chars": 3124,
+      "ms": 243,
+      "scores": [
+        1.257,
+        1.116,
+        1.129
+      ],
+      "retrieved_sessions": [
+        8,
+        10,
+        14
+      ],
+      "string_hit": false,
+      "missed_ids": [],
+      "stages": {
+        "candidates": 32,
+        "relevant": 32,
+        "passedGate": 32,
+        "afterMmr": 32,
+        "afterBudget": 3,
+        "returned": 3
+      }
+    },
+    {
+      "question": "What inspired Caroline's painting for the art show?",
+      "category": "4",
+      "golds": [
+        "visiting an LGBTQ center and wanting to capture unity and strength"
+      ],
+      "evidence": [
+        "D9:16"
+      ],
+      "ev_total": 1,
+      "ev_hit": 0,
+      "ev_all": false,
+      "ev_any": false,
+      "blocks": 3,
+      "chars": 2997,
+      "ms": 253,
+      "scores": [
+        1.203,
+        1.165,
+        1.206
+      ],
+      "retrieved_sessions": [
+        8,
+        13,
+        16
+      ],
+      "string_hit": false,
+      "missed_ids": [
+        "D9:16"
+      ],
+      "stages": {
+        "candidates": 25,
+        "relevant": 25,
+        "passedGate": 25,
+        "afterMmr": 25,
+        "afterBudget": 3,
+        "returned": 3
+      }
+    },
+    {
+      "question": "How often does Melanie go to the beach with her kids?",
+      "category": "4",
+      "golds": [
+        "once or twice a year"
+      ],
+      "evidence": [
+        "D10:10"
+      ],
+      "ev_total": 1,
+      "ev_hit": 1,
+      "ev_all": true,
+      "ev_any": true,
+      "blocks": 3,
+      "chars": 3051,
+      "ms": 251,
+      "scores": [
+        1.166,
+        1.117,
+        0.976
+      ],
+      "retrieved_sessions": [
+        1,
+        4,
+        10
+      ],
+      "string_hit": true,
+      "missed_ids": [],
+      "stages": {
+        "candidates": 28,
+        "relevant": 28,
+        "passedGate": 28,
+        "afterMmr": 28,
+        "afterBudget": 3,
+        "returned": 3
+      }
+    },
+    {
+      "question": "What did Melanie and her family see during their camping trip last year?",
+      "category": "4",
+      "golds": [
+        "Perseid meteor shower"
+      ],
+      "evidence": [
+        "D10:14"
+      ],
+      "ev_total": 1,
+      "ev_hit": 1,
+      "ev_all": true,
+      "ev_any": true,
+      "blocks": 3,
+      "chars": 3162,
+      "ms": 249,
+      "scores": [
+        1.22,
+        1.128,
+        0.967
+      ],
+      "retrieved_sessions": [
+        7,
+        10,
+        12
+      ],
+      "string_hit": true,
+      "missed_ids": [],
+      "stages": {
+        "candidates": 27,
+        "relevant": 27,
+        "passedGate": 27,
+        "afterMmr": 27,
+        "afterBudget": 3,
+        "returned": 3
+      }
+    },
+    {
+      "question": "How did Melanie feel while watching the meteor shower?",
+      "category": "4",
+      "golds": [
+        "in awe of the universe"
+      ],
+      "evidence": [
+        "D10:18"
+      ],
+      "ev_total": 1,
+      "ev_hit": 1,
+      "ev_all": true,
+      "ev_any": true,
+      "blocks": 4,
+      "chars": 3162,
+      "ms": 389,
+      "scores": [
+        1.199,
+        0.955,
+        1.097,
+        0.569
+      ],
+      "retrieved_sessions": [
+        7,
+        10,
+        17
+      ],
+      "string_hit": true,
+      "missed_ids": [],
+      "stages": {
+        "candidates": 32,
+        "relevant": 32,
+        "passedGate": 32,
+        "afterMmr": 32,
+        "afterBudget": 4,
+        "returned": 4
+      }
+    },
+    {
+      "question": "Whose birthday did Melanie celebrate recently?",
+      "category": "4",
+      "golds": [
+        "Melanie's daughter"
+      ],
+      "evidence": [
+        "D11:1"
+      ],
+      "ev_total": 1,
+      "ev_hit": 1,
+      "ev_all": true,
+      "ev_any": true,
+      "blocks": 4,
+      "chars": 3130,
+      "ms": 253,
+      "scores": [
+        1.144,
+        0.998,
+        0.57,
+        0.581
+      ],
+      "retrieved_sessions": [
+        7,
+        8,
+        10,
+        11
+      ],
+      "string_hit": false,
+      "missed_ids": [],
+      "stages": {
+        "candidates": 33,
+        "relevant": 33,
+        "passedGate": 32,
+        "afterMmr": 32,
+        "afterBudget": 4,
+        "returned": 4
+      }
+    },
+    {
+      "question": "Who performed at the concert at Melanie's daughter's birthday?",
+      "category": "4",
+      "golds": [
+        "Matt Patterson"
+      ],
+      "evidence": [
+        "D11:3"
+      ],
+      "ev_total": 1,
+      "ev_hit": 1,
+      "ev_all": true,
+      "ev_any": true,
+      "blocks": 3,
+      "chars": 3131,
+      "ms": 259,
+      "scores": [
+        1.179,
+        0.976,
+        1.022
+      ],
+      "retrieved_sessions": [
+        4,
+        11,
+        13
+      ],
+      "string_hit": true,
+      "missed_ids": [],
+      "stages": {
+        "candidates": 36,
+        "relevant": 36,
+        "passedGate": 36,
+        "afterMmr": 36,
+        "afterBudget": 3,
+        "returned": 3
+      }
+    },
+    {
+      "question": "Why did Melanie choose to use colors and patterns in her pottery project?",
+      "category": "4",
+      "golds": [
+        "She wanted to catch the eye and make people smile."
+      ],
+      "evidence": [
+        "D12:6"
+      ],
+      "ev_total": 1,
+      "ev_hit": 1,
+      "ev_all": true,
+      "ev_any": true,
+      "blocks": 3,
+      "chars": 3185,
+      "ms": 260,
+      "scores": [
+        1.179,
+        1.12,
+        1.162
+      ],
+      "retrieved_sessions": [
+        12,
+        16,
+        17
+      ],
+      "string_hit": false,
+      "missed_ids": [],
+      "stages": {
+        "candidates": 27,
+        "relevant": 27,
+        "passedGate": 27,
+        "afterMmr": 27,
+        "afterBudget": 3,
+        "returned": 3
+      }
+    },
+    {
+      "question": "What pet does Caroline have?",
+      "category": "4",
+      "golds": [
+        "guinea pig"
+      ],
+      "evidence": [
+        "D13:3"
+      ],
+      "ev_total": 1,
+      "ev_hit": 1,
+      "ev_all": true,
+      "ev_any": true,
+      "blocks": 4,
+      "chars": 3184,
+      "ms": 248,
+      "scores": [
+        1.135,
+        1.149,
+        0.973,
+        0.527
+      ],
+      "retrieved_sessions": [
+        7,
+        10,
+        13
+      ],
+      "string_hit": true,
+      "missed_ids": [],
+      "stages": {
+        "candidates": 32,
+        "relevant": 32,
+        "passedGate": 32,
+        "afterMmr": 32,
+        "afterBudget": 4,
+        "returned": 4
+      }
+    },
+    {
+      "question": "What pets does Melanie have?",
+      "category": "4",
+      "golds": [
+        "Two cats and a dog"
+      ],
+      "evidence": [
+        "D13:4"
+      ],
+      "ev_total": 1,
+      "ev_hit": 1,
+      "ev_all": true,
+      "ev_any": true,
+      "blocks": 4,
+      "chars": 3184,
+      "ms": 268,
+      "scores": [
+        1.155,
+        1.131,
+        1.118,
+        0.539
+      ],
+      "retrieved_sessions": [
+        7,
+        10,
+        13
+      ],
+      "string_hit": false,
+      "missed_ids": [],
+      "stages": {
+        "candidates": 31,
+        "relevant": 31,
+        "passedGate": 31,
+        "afterMmr": 31,
+        "afterBudget": 4,
+        "returned": 4
+      }
+    },
+    {
+      "question": "Where did Oliver hide his bone once?",
+      "category": "4",
+      "golds": [
+        "In Melanie's slipper"
+      ],
+      "evidence": [
+        "D13:6"
+      ],
+      "ev_total": 1,
+      "ev_hit": 1,
+      "ev_all": true,
+      "ev_any": true,
+      "blocks": 3,
+      "chars": 3155,
+      "ms": 241,
+      "scores": [
+        0.914,
+        0.544,
+        0.425
+      ],
+      "retrieved_sessions": [
+        7,
+        11,
+        13
+      ],
+      "string_hit": false,
+      "missed_ids": [],
+      "stages": {
+        "candidates": 22,
+        "relevant": 8,
+        "passedGate": 8,
+        "afterMmr": 8,
+        "afterBudget": 3,
+        "returned": 3
+      }
+    },
+    {
+      "question": "What activity did Caroline used to do with her dad?",
+      "category": "4",
+      "golds": [
+        "Horseback riding"
+      ],
+      "evidence": [
+        "D13:7"
+      ],
+      "ev_total": 1,
+      "ev_hit": 1,
+      "ev_all": true,
+      "ev_any": true,
+      "blocks": 3,
+      "chars": 3076,
+      "ms": 387,
+      "scores": [
+        1.135,
+        1.165,
+        1.107
+      ],
+      "retrieved_sessions": [
+        4,
+        8,
+        13
+      ],
+      "string_hit": true,
+      "missed_ids": [],
+      "stages": {
+        "candidates": 33,
+        "relevant": 33,
+        "passedGate": 33,
+        "afterMmr": 33,
+        "afterBudget": 3,
+        "returned": 3
+      }
+    },
+    {
+      "question": "What did Caroline make for a local church?",
+      "category": "4",
+      "golds": [
+        "a stained glass window"
+      ],
+      "evidence": [
+        "D14:17"
+      ],
+      "ev_total": 1,
+      "ev_hit": 1,
+      "ev_all": true,
+      "ev_any": true,
+      "blocks": 4,
+      "chars": 3056,
+      "ms": 242,
+      "scores": [
+        1.093,
+        1.075,
+        1.102,
+        0.52
+      ],
+      "retrieved_sessions": [
+        2,
+        4,
+        7,
+        14
+      ],
+      "string_hit": false,
+      "missed_ids": [],
+      "stages": {
+        "candidates": 35,
+        "relevant": 35,
+        "passedGate": 35,
+        "afterMmr": 35,
+        "afterBudget": 4,
+        "returned": 4
+      }
+    },
+    {
+      "question": "What did Caroline find in her neighborhood during her walk?",
+      "category": "4",
+      "golds": [
+        "a rainbow sidewalk"
+      ],
+      "evidence": [
+        "D14:23"
+      ],
+      "ev_total": 1,
+      "ev_hit": 1,
+      "ev_all": true,
+      "ev_any": true,
+      "blocks": 5,
+      "chars": 3117,
+      "ms": 245,
+      "scores": [
+        1.125,
+        0.809,
+        0.769,
+        0.523,
+        0.488
+      ],
+      "retrieved_sessions": [
+        4,
+        5,
+        14,
+        16,
+        17
+      ],
+      "string_hit": false,
+      "missed_ids": [],
+      "stages": {
+        "candidates": 32,
+        "relevant": 32,
+        "passedGate": 32,
+        "afterMmr": 32,
+        "afterBudget": 5,
+        "returned": 5
+      }
+    },
+    {
+      "question": "Which song motivates Caroline to be courageous?",
+      "category": "4",
+      "golds": [
+        "Brave by Sara Bareilles"
+      ],
+      "evidence": [
+        "D15:23"
+      ],
+      "ev_total": 1,
+      "ev_hit": 1,
+      "ev_all": true,
+      "ev_any": true,
+      "blocks": 3,
+      "chars": 3133,
+      "ms": 253,
+      "scores": [
+        1.166,
+        1.198,
+        1.179
+      ],
+      "retrieved_sessions": [
+        3,
+        7,
+        15
+      ],
+      "string_hit": true,
+      "missed_ids": [],
+      "stages": {
+        "candidates": 31,
+        "relevant": 31,
+        "passedGate": 31,
+        "afterMmr": 31,
+        "afterBudget": 3,
+        "returned": 3
+      }
+    },
+    {
+      "question": "Which  classical musicians does Melanie enjoy listening to?",
+      "category": "4",
+      "golds": [
+        "Bach and Mozart"
+      ],
+      "evidence": [
+        "D15:28"
+      ],
+      "ev_total": 1,
+      "ev_hit": 1,
+      "ev_all": true,
+      "ev_any": true,
+      "blocks": 4,
+      "chars": 3142,
+      "ms": 241,
+      "scores": [
+        0.911,
+        0.927,
+        0.828,
+        0.714
+      ],
+      "retrieved_sessions": [
+        5,
+        8,
+        13,
+        15
+      ],
+      "string_hit": true,
+      "missed_ids": [],
+      "stages": {
+        "candidates": 31,
+        "relevant": 31,
+        "passedGate": 31,
+        "afterMmr": 31,
+        "afterBudget": 4,
+        "returned": 4
+      }
+    },
+    {
+      "question": "Who is Melanie a fan of in terms of modern music?",
+      "category": "4",
+      "golds": [
+        "Ed Sheeran"
+      ],
+      "evidence": [
+        "D15:28"
+      ],
+      "ev_total": 1,
+      "ev_hit": 1,
+      "ev_all": true,
+      "ev_any": true,
+      "blocks": 3,
+      "chars": 3143,
+      "ms": 252,
+      "scores": [
+        1.177,
+        1.093,
+        1.136
+      ],
+      "retrieved_sessions": [
+        4,
+        5,
+        15
+      ],
+      "string_hit": true,
+      "missed_ids": [],
+      "stages": {
+        "candidates": 30,
+        "relevant": 30,
+        "passedGate": 30,
+        "afterMmr": 30,
+        "afterBudget": 3,
+        "returned": 3
+      }
+    },
+    {
+      "question": "How long has Melanie been creating art?",
+      "category": "4",
+      "golds": [
+        "7 years"
+      ],
+      "evidence": [
+        "D16:7"
+      ],
+      "ev_total": 1,
+      "ev_hit": 1,
+      "ev_all": true,
+      "ev_any": true,
+      "blocks": 3,
+      "chars": 3154,
+      "ms": 255,
+      "scores": [
+        1.233,
+        0.958,
+        1.146
+      ],
+      "retrieved_sessions": [
+        6,
+        11,
+        16
+      ],
+      "string_hit": false,
+      "missed_ids": [],
+      "stages": {
+        "candidates": 31,
+        "relevant": 31,
+        "passedGate": 31,
+        "afterMmr": 31,
+        "afterBudget": 3,
+        "returned": 3
+      }
+    },
+    {
+      "question": "What precautionary sign did Melanie see at the café?",
+      "category": "4",
+      "golds": [
+        "A sign stating that someone is not being able to leave"
+      ],
+      "evidence": [
+        "D16:16"
+      ],
+      "ev_total": 1,
+      "ev_hit": 1,
+      "ev_all": true,
+      "ev_any": true,
+      "blocks": 3,
+      "chars": 3130,
+      "ms": 258,
+      "scores": [
+        1.127,
+        0.97,
+        0.949
+      ],
+      "retrieved_sessions": [
+        8,
+        9,
+        16
+      ],
+      "string_hit": false,
+      "missed_ids": [],
+      "stages": {
+        "candidates": 38,
+        "relevant": 38,
+        "passedGate": 38,
+        "afterMmr": 38,
+        "afterBudget": 3,
+        "returned": 3
+      }
+    },
+    {
+      "question": "What advice does Caroline give for getting started with adoption?",
+      "category": "4",
+      "golds": [
+        "Do research, find an adoption agency or lawyer, gather necessary documents, and prepare emotionally."
+      ],
+      "evidence": [
+        "D17:7"
+      ],
+      "ev_total": 1,
+      "ev_hit": 0,
+      "ev_all": false,
+      "ev_any": false,
+      "blocks": 3,
+      "chars": 3060,
+      "ms": 249,
+      "scores": [
+        1.264,
+        1.246,
+        1.216
+      ],
+      "retrieved_sessions": [
+        13,
+        17
+      ],
+      "string_hit": false,
+      "missed_ids": [
+        "D17:7"
+      ],
+      "stages": {
+        "candidates": 26,
+        "relevant": 26,
+        "passedGate": 26,
+        "afterMmr": 26,
+        "afterBudget": 3,
+        "returned": 3
+      }
+    },
+    {
+      "question": "What setback did Melanie face in October 2023?",
+      "category": "4",
+      "golds": [
+        "She got hurt and had to take a break from pottery."
+      ],
+      "evidence": [
+        "D17:8"
+      ],
+      "ev_total": 1,
+      "ev_hit": 1,
+      "ev_all": true,
+      "ev_any": true,
+      "blocks": 5,
+      "chars": 3121,
+      "ms": 265,
+      "scores": [
+        1.159,
+        0.943,
+        1.202,
+        1.147,
+        1.008
+      ],
+      "retrieved_sessions": [
+        7,
+        15,
+        17,
+        19
+      ],
+      "string_hit": false,
+      "missed_ids": [],
+      "stages": {
+        "candidates": 31,
+        "relevant": 31,
+        "passedGate": 31,
+        "afterMmr": 31,
+        "afterBudget": 5,
+        "returned": 5
+      }
+    },
+    {
+      "question": "What does Melanie do to keep herself busy during her pottery break?",
+      "category": "4",
+      "golds": [
+        "Read a book and paint."
+      ],
+      "evidence": [
+        "D17:10"
+      ],
+      "ev_total": 1,
+      "ev_hit": 1,
+      "ev_all": true,
+      "ev_any": true,
+      "blocks": 3,
+      "chars": 3197,
+      "ms": 277,
+      "scores": [
+        1.177,
+        1.225,
+        1.084
+      ],
+      "retrieved_sessions": [
+        5,
+        8,
+        17
+      ],
+      "string_hit": false,
+      "missed_ids": [],
+      "stages": {
+        "candidates": 29,
+        "relevant": 29,
+        "passedGate": 29,
+        "afterMmr": 29,
+        "afterBudget": 3,
+        "returned": 3
+      }
+    },
+    {
+      "question": "What painting did Melanie show to Caroline on October 13, 2023?",
+      "category": "4",
+      "golds": [
+        "A painting inspired by sunsets with a pink sky."
+      ],
+      "evidence": [
+        "D17:12"
+      ],
+      "ev_total": 1,
+      "ev_hit": 1,
+      "ev_all": true,
+      "ev_any": true,
+      "blocks": 3,
+      "chars": 3182,
+      "ms": 267,
+      "scores": [
+        1.223,
+        0.976,
+        1.192
+      ],
+      "retrieved_sessions": [
+        16,
+        17
+      ],
+      "string_hit": false,
+      "missed_ids": [],
+      "stages": {
+        "candidates": 29,
+        "relevant": 29,
+        "passedGate": 29,
+        "afterMmr": 29,
+        "afterBudget": 3,
+        "returned": 3
+      }
+    },
+    {
+      "question": "What kind of painting did Caroline share with Melanie on October 13, 2023?",
+      "category": "4",
+      "golds": [
+        "An abstract painting with blue streaks on a wall."
+      ],
+      "evidence": [
+        "D17:14"
+      ],
+      "ev_total": 1,
+      "ev_hit": 0,
+      "ev_all": false,
+      "ev_any": false,
+      "blocks": 4,
+      "chars": 2992,
+      "ms": 242,
+      "scores": [
+        1.191,
+        1.211,
+        0.982,
+        1.265
+      ],
+      "retrieved_sessions": [
+        17,
+        19
+      ],
+      "string_hit": false,
+      "missed_ids": [
+        "D17:14"
+      ],
+      "stages": {
+        "candidates": 29,
+        "relevant": 29,
+        "passedGate": 29,
+        "afterMmr": 29,
+        "afterBudget": 4,
+        "returned": 4
+      }
+    },
+    {
+      "question": "What was the poetry reading that Caroline attended about?",
+      "category": "4",
+      "golds": [
+        "It was a transgender poetry reading where transgender people shared their stories."
+      ],
+      "evidence": [
+        "D17:18"
+      ],
+      "ev_total": 1,
+      "ev_hit": 1,
+      "ev_all": true,
+      "ev_any": true,
+      "blocks": 3,
+      "chars": 3080,
+      "ms": 249,
+      "scores": [
+        1.204,
+        1.116,
+        1.145
+      ],
+      "retrieved_sessions": [
+        13,
+        17
+      ],
+      "string_hit": true,
+      "missed_ids": [],
+      "stages": {
+        "candidates": 32,
+        "relevant": 32,
+        "passedGate": 32,
+        "afterMmr": 32,
+        "afterBudget": 3,
+        "returned": 3
+      }
+    },
+    {
+      "question": "What did the posters at the poetry reading say?",
+      "category": "4",
+      "golds": [
+        "\"Trans Lives Matter\""
+      ],
+      "evidence": [
+        "D17:19"
+      ],
+      "ev_total": 1,
+      "ev_hit": 1,
+      "ev_all": true,
+      "ev_any": true,
+      "blocks": 3,
+      "chars": 3039,
+      "ms": 253,
+      "scores": [
+        1.214,
+        1.056,
+        1.084
+      ],
+      "retrieved_sessions": [
+        13,
+        17
+      ],
+      "string_hit": false,
+      "missed_ids": [],
+      "stages": {
+        "candidates": 24,
+        "relevant": 22,
+        "passedGate": 22,
+        "afterMmr": 22,
+        "afterBudget": 3,
+        "returned": 3
+      }
+    },
+    {
+      "question": "What does Caroline's drawing symbolize for her?",
+      "category": "4",
+      "golds": [
+        "Freedom and being true to herself."
+      ],
+      "evidence": [
+        "D17:23"
+      ],
+      "ev_total": 1,
+      "ev_hit": 0,
+      "ev_all": false,
+      "ev_any": false,
+      "blocks": 3,
+      "chars": 3042,
+      "ms": 260,
+      "scores": [
+        1.144,
+        0.976,
+        1.173
+      ],
+      "retrieved_sessions": [
+        13,
+        14,
+        16
+      ],
+      "string_hit": false,
+      "missed_ids": [
+        "D17:23"
+      ],
+      "stages": {
+        "candidates": 33,
+        "relevant": 33,
+        "passedGate": 33,
+        "afterMmr": 33,
+        "afterBudget": 3,
+        "returned": 3
+      }
+    },
+    {
+      "question": "How do Melanie and Caroline describe their journey through life together?",
+      "category": "4",
+      "golds": [
+        "An ongoing adventure of learning and growing."
+      ],
+      "evidence": [
+        "D17:25"
+      ],
+      "ev_total": 1,
+      "ev_hit": 0,
+      "ev_all": false,
+      "ev_any": false,
+      "blocks": 3,
+      "chars": 3157,
+      "ms": 250,
+      "scores": [
+        1.234,
+        1.206,
+        0.979
+      ],
+      "retrieved_sessions": [
+        3,
+        4,
+        8
+      ],
+      "string_hit": false,
+      "missed_ids": [
+        "D17:25"
+      ],
+      "stages": {
+        "candidates": 33,
+        "relevant": 33,
+        "passedGate": 33,
+        "afterMmr": 33,
+        "afterBudget": 3,
+        "returned": 3
+      }
+    },
+    {
+      "question": "What happened to Melanie's son on their road trip?",
+      "category": "4",
+      "golds": [
+        "He got into an accident"
+      ],
+      "evidence": [
+        "D18:1"
+      ],
+      "ev_total": 1,
+      "ev_hit": 1,
+      "ev_all": true,
+      "ev_any": true,
+      "blocks": 5,
+      "chars": 3189,
+      "ms": 249,
+      "scores": [
+        1.212,
+        1.112,
+        1.145,
+        1.142,
+        0.97
+      ],
+      "retrieved_sessions": [
+        7,
+        10,
+        17,
+        18
+      ],
+      "string_hit": false,
+      "missed_ids": [],
+      "stages": {
+        "candidates": 31,
+        "relevant": 31,
+        "passedGate": 31,
+        "afterMmr": 31,
+        "afterBudget": 5,
+        "returned": 5
+      }
+    },
+    {
+      "question": "How did Melanie's son handle the accident?",
+      "category": "4",
+      "golds": [
+        "He was scared but reassured by his family"
+      ],
+      "evidence": [
+        "D18:6",
+        "D18:7"
+      ],
+      "ev_total": 2,
+      "ev_hit": 2,
+      "ev_all": true,
+      "ev_any": true,
+      "blocks": 4,
+      "chars": 3136,
+      "ms": 270,
+      "scores": [
+        1.192,
+        1.179,
+        1.153,
+        0.55
+      ],
+      "retrieved_sessions": [
+        7,
+        10,
+        18
+      ],
+      "string_hit": false,
+      "missed_ids": [],
+      "stages": {
+        "candidates": 34,
+        "relevant": 34,
+        "passedGate": 34,
+        "afterMmr": 34,
+        "afterBudget": 4,
+        "returned": 4
+      }
+    },
+    {
+      "question": "How did Melanie feel about her family after the accident?",
+      "category": "4",
+      "golds": [
+        "They are important and mean the world to her"
+      ],
+      "evidence": [
+        "D18:5"
+      ],
+      "ev_total": 1,
+      "ev_hit": 1,
+      "ev_all": true,
+      "ev_any": true,
+      "blocks": 4,
+      "chars": 3197,
+      "ms": 264,
+      "scores": [
+        1.256,
+        1.071,
+        1.154,
+        0.622
+      ],
+      "retrieved_sessions": [
+        2,
+        3,
+        4,
+        18
+      ],
+      "string_hit": false,
+      "missed_ids": [],
+      "stages": {
+        "candidates": 27,
+        "relevant": 27,
+        "passedGate": 27,
+        "afterMmr": 27,
+        "afterBudget": 4,
+        "returned": 4
+      }
+    },
+    {
+      "question": "How did Melanie's children handle the accident?",
+      "category": "4",
+      "golds": [
+        "They were scared but resilient"
+      ],
+      "evidence": [
+        "D18:7"
+      ],
+      "ev_total": 1,
+      "ev_hit": 1,
+      "ev_all": true,
+      "ev_any": true,
+      "blocks": 3,
+      "chars": 3137,
+      "ms": 246,
+      "scores": [
+        1.202,
+        1.099,
+        1.157
+      ],
+      "retrieved_sessions": [
+        8,
+        10,
+        18
+      ],
+      "string_hit": false,
+      "missed_ids": [],
+      "stages": {
+        "candidates": 34,
+        "relevant": 34,
+        "passedGate": 34,
+        "afterMmr": 34,
+        "afterBudget": 3,
+        "returned": 3
+      }
+    },
+    {
+      "question": "How did Melanie feel after the accident?",
+      "category": "4",
+      "golds": [
+        "Grateful and thankful for her family"
+      ],
+      "evidence": [
+        "D18:5"
+      ],
+      "ev_total": 1,
+      "ev_hit": 1,
+      "ev_all": true,
+      "ev_any": true,
+      "blocks": 3,
+      "chars": 3174,
+      "ms": 248,
+      "scores": [
+        1.186,
+        1.169,
+        0.973
+      ],
+      "retrieved_sessions": [
+        1,
+        18
+      ],
+      "string_hit": false,
+      "missed_ids": [],
+      "stages": {
+        "candidates": 30,
+        "relevant": 30,
+        "passedGate": 30,
+        "afterMmr": 30,
+        "afterBudget": 3,
+        "returned": 3
+      }
+    },
+    {
+      "question": "What was Melanie's reaction to her children enjoying the Grand Canyon?",
+      "category": "4",
+      "golds": [
+        "She was happy and thankful"
+      ],
+      "evidence": [
+        "D18:5"
+      ],
+      "ev_total": 1,
+      "ev_hit": 1,
+      "ev_all": true,
+      "ev_any": true,
+      "blocks": 3,
+      "chars": 3054,
+      "ms": 281,
+      "scores": [
+        1.158,
+        0.967,
+        1.181
+      ],
+      "retrieved_sessions": [
+        8,
+        10,
+        18
+      ],
+      "string_hit": false,
+      "missed_ids": [],
+      "stages": {
+        "candidates": 34,
+        "relevant": 34,
+        "passedGate": 34,
+        "afterMmr": 34,
+        "afterBudget": 3,
+        "returned": 3
+      }
+    },
+    {
+      "question": "What do Melanie's family give her?",
+      "category": "4",
+      "golds": [
+        "Strength and motivation"
+      ],
+      "evidence": [
+        "D18:9"
+      ],
+      "ev_total": 1,
+      "ev_hit": 1,
+      "ev_all": true,
+      "ev_any": true,
+      "blocks": 4,
+      "chars": 3179,
+      "ms": 245,
+      "scores": [
+        1.196,
+        0.967,
+        1.185,
+        0.546
+      ],
+      "retrieved_sessions": [
+        7,
+        10,
+        18
+      ],
+      "string_hit": false,
+      "missed_ids": [],
+      "stages": {
+        "candidates": 28,
+        "relevant": 28,
+        "passedGate": 28,
+        "afterMmr": 28,
+        "afterBudget": 4,
+        "returned": 4
+      }
+    },
+    {
+      "question": "How did Melanie feel about her family supporting her?",
+      "category": "4",
+      "golds": [
+        "She appreciated them a lot"
+      ],
+      "evidence": [
+        "D18:13"
+      ],
+      "ev_total": 1,
+      "ev_hit": 0,
+      "ev_all": false,
+      "ev_any": false,
+      "blocks": 4,
+      "chars": 3154,
+      "ms": 251,
+      "scores": [
+        0.952,
+        1.176,
+        0.97,
+        0.592
+      ],
+      "retrieved_sessions": [
+        7,
+        15,
+        16
+      ],
+      "string_hit": false,
+      "missed_ids": [
+        "D18:13"
+      ],
+      "stages": {
+        "candidates": 32,
+        "relevant": 32,
+        "passedGate": 32,
+        "afterMmr": 32,
+        "afterBudget": 4,
+        "returned": 4
+      }
+    },
+    {
+      "question": "What did Melanie do after the road trip to relax?",
+      "category": "4",
+      "golds": [
+        "Went on a nature walk or hike"
+      ],
+      "evidence": [
+        "D18:17"
+      ],
+      "ev_total": 1,
+      "ev_hit": 1,
+      "ev_all": true,
+      "ev_any": true,
+      "blocks": 4,
+      "chars": 3160,
+      "ms": 252,
+      "scores": [
+        1.167,
+        1.16,
+        1.171,
+        0.553
+      ],
+      "retrieved_sessions": [
+        1,
+        7,
+        18
+      ],
+      "string_hit": false,
+      "missed_ids": [],
+      "stages": {
+        "candidates": 30,
+        "relevant": 30,
+        "passedGate": 30,
+        "afterMmr": 30,
+        "afterBudget": 4,
+        "returned": 4
+      }
+    }
+  ],
+  "startedAt": "2026-11-30T07:48:54.689Z"
+}

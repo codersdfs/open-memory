@@ -93,12 +93,19 @@ MMR, budget or k problem. An aggregate that only reports "gold in context" canno
 which of the two a change improved. A funnel that goes back up is reported as a
 violation, not clamped.
 
-### 6. Every artifact names its commit, dataset, models and settings
+Measured on conv-26 (152 questions, NIM `nvidia/nemotron-3.5-embed-1b`), the average
+funnel is 30.92 candidates → 3.63 returned; 88.07% of the loss is `mmrToBudget`, while
+the gate and MMR together cut under 0.7%. On this corpus the token budget, not the
+gate, is the bottleneck.
+
+### 6. Every artifact names its commit, dataset, settings and the models it can observe
 
 `runMetadata` writes the git HEAD, dataset sha256 and size, reader/judge base and
 model, embedding provider and dimension, the search settings (k, budget, threshold,
-chunk, concurrency), the split and timestamps. The artifact is the unit of evidence: a
-table in a document without one of these fields is a claim, not a measurement.
+chunk, concurrency), the split and timestamps. The embedding block records provider
+and dimension; the exact benchmark model is named in the command that produced the
+artifact and in `docs/benchmarks.md`. The artifact is the unit of evidence: a table in
+a document without one of these fields is a claim, not a measurement.
 
 The Phase 0 baseline embedded with `nvidia/nemotron-3-embed-1b`, which is end of life
 and returns HTTP 410; those numbers stay in the record as historical, not exactly
