@@ -47,6 +47,25 @@ export function parseIntArg(argv, name, fallback = null, { min = null, max = nul
   return n;
 }
 
+/**
+ * A number flag: `--name 0.35`. `integer` refuses a fractional value, and an
+ * out-of-range number is a one-line error instead of a request body the server
+ * has to reject. Float flags accept a finite decimal (threshold, rates).
+ */
+export function parseNumberArg(argv, name, fallback = null, { min = null, max = null, integer = false } = {}) {
+  const raw = argValue(argv, name, null);
+  if (raw === null) {
+    if (fallback === null) throw new Error(`--${name} is required`);
+    return fallback;
+  }
+  const n = Number(raw);
+  if (!Number.isFinite(n)) throw new Error(`--${name} must be a number, got "${raw}"`);
+  if (integer && !Number.isInteger(n)) throw new Error(`--${name} must be an integer, got "${raw}"`);
+  if (min !== null && n < min) throw new Error(`--${name} must be >= ${min}, got ${n}`);
+  if (max !== null && n > max) throw new Error(`--${name} must be <= ${max}, got ${n}`);
+  return n;
+}
+
 // ---------- files ----------
 export function loadJson(file) {
   return JSON.parse(fs.readFileSync(file, "utf8"));
@@ -432,16 +451,38 @@ function realish(p) {
   }
 }
 
+/** True when `p` resolves to the repository root or a path under it. */
+export function isUnderRepoPath(p) {
+  const target = realish(p);
+  const root = realish(REPO_ROOT);
+  const norm = (s) => s.replace(/\\/g, "/").toLowerCase().replace(/\/+$/, "");
+  return norm(target) === norm(root) || norm(target).startsWith(norm(root) + "/");
+}
+
 /** A holdout dataset must live outside the repository; inside it, it is published. */
 export function assertPrivateHoldoutPath(dataPath) {
   if (!dataPath) throw new Error("holdout requires --data <path>");
   const target = realish(dataPath);
-  const root = realish(REPO_ROOT);
-  const norm = (s) => s.replace(/\\/g, "/").toLowerCase().replace(/\/+$/, "");
-  if (norm(target) === norm(root) || norm(target).startsWith(norm(root) + "/")) {
-    throw new Error(`holdout data must live outside the repository (${target} is under ${root})`);
+  if (isUnderRepoPath(target)) {
+    throw new Error(`holdout data must live outside the repository (${target} is under ${realish(REPO_ROOT)})`);
   }
   return target;
+}
+
+/**
+ * The one `--data` gate both splits share. Dev may only read data that lives in the
+ * repository (a private path in a dev artifact publishes the row identities); holdout
+ * may only read data that does not. The split name itself is validated here so a
+ * typo cannot silently pick dev.
+ */
+export function assertRunDataPath(dataPath, split = "dev") {
+  if (split === "holdout") return assertPrivateHoldoutPath(dataPath);
+  if (split !== "dev") throw new Error(`--split must be dev or holdout, got "${split}"`);
+  if (!dataPath) throw new Error("dev requires --data <path>");
+  if (isUnderRepoPath(dataPath)) return path.resolve(dataPath);
+  throw new Error(
+    `refusing a private --data path in dev (${path.resolve(dataPath)}): pass --split holdout so the artifact is redacted`,
+  );
 }
 
 const REDACT_KEYS = new Set([
@@ -450,6 +491,10 @@ const REDACT_KEYS = new Set([
   // A released holdout artifact is aggregate scores and hashes. Per-sample accuracy,
   // the ingest log and every sample id name the rows behind the number.
   "accuracy_by_sample", "ingest", "sample", "sample_id", "sampleId",
+  // A LongMemEval row's identity is its question id, the sessions that answer it and
+  // the session ids in its haystack. Any one of those names the private question.
+  "question_id", "answer_session_ids", "sources", "session_id", "sessionId",
+  "haystack_session_ids", "haystack_dates", "haystack_sessions", "question_type",
 ]);
 
 /** Holdout output: aggregates and hashes only — no row, no question, no answer. */

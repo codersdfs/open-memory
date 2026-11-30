@@ -61,6 +61,10 @@
     "wiki:ingest": "tsx scripts/wiki-ingest.ts",
     "wiki:links": "tsx scripts/wiki-links.ts",
     "lint": "tsc -p tsconfig.lint.json",
+    "bench:selftest": "node bench/lib/harness.selftest.mjs && node bench/lib/longmemeval.selftest.mjs",
+    "bench:locomo": "node bench/run-locomo.mjs",
+    "bench:evhit": "node bench/evhit.mjs",
+    "bench:longmemeval": "node bench/run-longmemeval.mjs",
     "prepublishOnly": "npm run lint && npm test && npm run build"
   },
   "dependencies": {},

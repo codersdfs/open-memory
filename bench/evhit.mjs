@@ -22,7 +22,8 @@ import { spawn } from "node:child_process";
 import {
   BENCH_ROOT, REPO_ROOT, argValue, hasFlag, loadJson, mapPool, writeJson,
   chunkSession, loCoMoHeader, loCoMoLine, createOmClient,
-  summarizeStages, runMetadata, assertPrivateHoldoutPath, redactRowsForHoldout,
+  summarizeStages, runMetadata, assertRunDataPath, redactRowsForHoldout,
+  parseNumberArg,
 } from "./lib/harness.mjs";
 
 const RESULTS = path.join(BENCH_ROOT, "results");
@@ -38,29 +39,25 @@ function die(message) {
   process.exit(1);
 }
 
-/** `assertPrivateHoldoutPath` the other way round: true when the path is outside the repo. */
-function isOutsideRepo(dataPath) {
-  try { assertPrivateHoldoutPath(dataPath); return true; } catch { return false; }
-}
-
 const TAG = argValue(argv, "tag", "tree");
 const SPLIT = argValue(argv, "split", "dev");
-if (!["dev", "holdout"].includes(SPLIT)) die(`--split must be dev or holdout, got "${SPLIT}"`);
 const SAMPLE = argValue(argv, "sample", "conv-26");
 const DATA_ARG = argValue(argv, "data", null);
 const DATA = DATA_ARG ?? DEFAULT_DATA;
-if (SPLIT === "holdout") {
-  if (DATA_ARG === null) die("--split holdout requires --data <path>");
-  // Exits 1 when the holdout data sits inside the repository.
-  try { assertPrivateHoldoutPath(DATA); } catch (e) { die(String(e?.message ?? e)); }
-} else if (isOutsideRepo(DATA)) {
-  die(`refusing a private --data path in dev (${DATA}): pass --split holdout so the artifact is redacted`);
+if (SPLIT === "holdout" && DATA_ARG === null) die("--split holdout requires --data <path>");
+// One gate for both splits: holdout data must live outside the repo, dev data must
+// live inside it (a private path in a dev artifact publishes the questions).
+try { assertRunDataPath(DATA, SPLIT); } catch (e) { die(String(e?.message ?? e)); }
+let K, BUDGET, THRESHOLD, CONC, CHUNK_CHARS;
+try {
+  K = parseNumberArg(argv, "k", 5, { min: 1, max: 50, integer: true });
+  BUDGET = parseNumberArg(argv, "budget", 800, { min: 1, max: 100_000, integer: true });
+  THRESHOLD = parseNumberArg(argv, "threshold", 0.35, { min: 0, max: 1 });
+  CONC = parseNumberArg(argv, "conc", 4, { min: 1, max: 64, integer: true });
+  CHUNK_CHARS = parseNumberArg(argv, "chunk", 1200, { min: 100, max: 4000, integer: true });
+} catch (e) {
+  die(String(e?.message ?? e));
 }
-const K = Number(argValue(argv, "k", "5"));
-const BUDGET = Number(argValue(argv, "budget", "800"));
-const THRESHOLD = Number(argValue(argv, "threshold", "0.35"));
-const CONC = Number(argValue(argv, "conc", "4"));
-const CHUNK_CHARS = Number(argValue(argv, "chunk", "1200"));
 const KEEP = hasFlag(argv, "keep-db");
 const STARTED_AT = new Date().toISOString();
 

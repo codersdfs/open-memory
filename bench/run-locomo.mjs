@@ -24,7 +24,7 @@ import {
   chunkSession, loCoMoHeader, loCoMoLine, mapPool, createOmClient,
   chatCompletion, LOCOMO_JUDGE_SYSTEM, judgePromptLoCoMo, parseScore,
   summarizeStages, aggregateAccuracy, groupAggregates, runMetadata,
-  assertPrivateHoldoutPath, redactRowsForHoldout,
+  assertRunDataPath, redactRowsForHoldout,
 } from "./lib/harness.mjs";
 
 const DOCS = path.join(BENCH_ROOT, "docs");
@@ -88,9 +88,17 @@ if (SAMPLES && SAMPLES.some((n) => !Number.isInteger(n) || n < 0)) throw new Err
 const DATA_ARG = argValue(argv, "data", null);
 const DATA = DATA_ARG ?? DEFAULT_DATA;
 const SPLIT = argValue(argv, "split", "dev");
-if (!["dev", "holdout"].includes(SPLIT)) throw new Error(`--split must be dev or holdout, got "${SPLIT}"`);
-if (SPLIT === "holdout" && DATA_ARG === null) throw new Error("--split holdout requires --data <path>");
-const HOLDOUT_PATH = SPLIT === "holdout" ? assertPrivateHoldoutPath(DATA) : null;
+if (SPLIT === "holdout" && DATA_ARG === null) die("--split holdout requires --data <path>");
+// The split decides which side of the repo boundary the data may live on: dev rows
+// are published, so a private path there would publish the conversations. One line
+// on stderr, never a stack trace, when the operator got it backwards.
+let HOLDOUT_PATH = null;
+try {
+  const resolved = assertRunDataPath(DATA, SPLIT);
+  if (SPLIT === "holdout") HOLDOUT_PATH = resolved;
+} catch (e) {
+  die(String(e?.message ?? e));
+}
 
 // Integer flags go through the harness parser: `NaN` must never become a request
 // body, and `--limit 0` still means "no cap".
@@ -315,6 +323,24 @@ if (!picked.length) throw new Error(`no conversations selected from ${DATA}`);
 console.error(`[data] ${path.basename(DATA)} → ${picked.length} conversation(s), split=${SPLIT}${HOLDOUT_PATH ? " (aggregates only)" : ""}`);
 
 const datasetQuestions = picked.reduce((n, { d }) => n + (d.qa ?? []).filter((q) => String(q.category) !== "5").length, 0);
+
+// Build the task list once: it depends on the conversations and the cap, not on the
+// system. A retry file that matches nothing is a typo or a stale summary — say so
+// before spending an ingest on it.
+const allTasks = [];
+for (const { d } of picked) {
+  for (const qa of d.qa ?? []) {
+    if (String(qa.category) === "5") continue; // adversarial, excluded by the OV harness too
+    if (allTasks.length >= LIMIT) break;
+    allTasks.push({ sampleId: d.sample_id, qa });
+  }
+  if (allTasks.length >= LIMIT) break;
+}
+if (RETRY_FILE) {
+  const matched = allTasks.some((t) => prev.rows.some((r) => SYSTEMS.includes(r.system) && r.question === t.qa.question && r.error));
+  if (!matched) die(`--retry ${RETRY_FILE}: no rows to retry (nothing matched)`);
+}
+
 const health = SYSTEMS.includes("om") ? (await om.health()).json : null;
 if (SYSTEMS.includes("om")) {
   if (!om.hasToken) console.error("[om] no principal.key found in AI_MEMORY_HOME — the daemon will answer 401");
@@ -360,15 +386,6 @@ for (const sys of SYSTEMS) {
     }
   }
 
-  const allTasks = [];
-  for (const { d } of picked) {
-    for (const qa of d.qa ?? []) {
-      if (String(qa.category) === "5") continue; // adversarial, excluded by the OV harness too
-      if (allTasks.length >= LIMIT) break;
-      allTasks.push({ sampleId: d.sample_id, qa });
-    }
-    if (allTasks.length >= LIMIT) break;
-  }
   const tasks = RETRY_FILE
     ? allTasks.filter((t) => prev.rows.some((r) => r.system === sys && r.question === t.qa.question && r.error))
     : allTasks;

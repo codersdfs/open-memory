@@ -14,7 +14,8 @@ import {
   BENCH_ROOT, REPO_ROOT, chunkSession, loCoMoHeader, loCoMoLine,
   summarizeStages, aggregateAccuracy, groupAggregates, parseScore,
   assertPrivateHoldoutPath, redactRowsForHoldout, sha256File, writeJson, loadJson,
-  argValue, hasFlag, parseIntArg, pct, isFinalHttpStatus,
+  argValue, hasFlag, parseIntArg, parseNumberArg, pct, isFinalHttpStatus,
+  isUnderRepoPath, assertRunDataPath,
 } from "./harness.mjs";
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "harness-selftest-"));
@@ -143,6 +144,36 @@ try {
   assert.equal(assertPrivateHoldoutPath(outside), fs.realpathSync.native(tmp) + path.sep + "private-holdout.json");
   ok("assertPrivateHoldoutPath rejects the repo and accepts an outside path");
 
+  // ---------- run data paths + numeric flags ----------
+  const insideData = path.join(REPO_ROOT, "bench", "data", "locomo", "data", "locomo10.json");
+  assert.equal(isUnderRepoPath(insideData), true);
+  assert.equal(isUnderRepoPath(outside), false);
+  ok("isUnderRepoPath is realpath-aware on both sides of the boundary");
+
+  assert.equal(assertRunDataPath(insideData, "dev"), path.resolve(insideData));
+  ok("assertRunDataPath accepts in-repo data in dev");
+
+  assert.throws(() => assertRunDataPath(outside, "dev"), /refusing a private --data path in dev/);
+  ok("assertRunDataPath refuses an outside path in dev (the artifact would be public)");
+
+  assert.equal(assertRunDataPath(outside, "holdout"), fs.realpathSync.native(tmp) + path.sep + "private-holdout.json");
+  ok("assertRunDataPath accepts an outside path in holdout");
+
+  assert.throws(() => assertRunDataPath(insideData, "holdout"), /outside the repository/);
+  assert.throws(() => assertRunDataPath(insideData, "hold"), /--split must be dev or holdout/);
+  ok("assertRunDataPath refuses in-repo holdout data and an unknown split");
+
+  assert.equal(parseNumberArg(["--x", "2.5"], "x", null), 2.5);
+  assert.equal(parseNumberArg([], "x", 5), 5);
+  assert.throws(() => parseNumberArg(["--x", "abc"], "x", null), /must be a number/);
+  assert.throws(() => parseNumberArg(["--x", "2.5"], "x", null, { integer: true }), /must be an integer/);
+  ok("parseNumberArg reads a finite number and rejects NaN and a fraction");
+
+  assert.equal(parseNumberArg(["--x", "1"], "x", null, { min: 1, max: 50 }), 1);
+  assert.throws(() => parseNumberArg(["--x", "0"], "x", null, { min: 1 }), /must be >= 1/);
+  assert.throws(() => parseNumberArg(["--x", "51"], "x", null, { max: 50 }), /must be <= 50/);
+  ok("parseNumberArg enforces its bounds");
+
   const report = {
     tag: "t",
     metadata: { commit: "abc", dataset: { path: outside, sha256: "f".repeat(64) } },
@@ -161,6 +192,24 @@ try {
   assert.equal(redacted.metadata.dataset.path, null);
   assert.equal(JSON.stringify(redacted).includes("q?"), false, "question text must not survive redaction");
   ok("redactRowsForHoldout drops rows and keeps aggregates");
+
+  // A LongMemEval holdout row's identity rides in several keys, not just `rows`.
+  const lmeReport = {
+    rows: [{
+      question_id: "q1", question_type: "multi-session", answer_session_ids: ["s1"],
+      sources: ["longmemeval:s1"], haystack_dates: ["d"], haystack_sessions: [["x"]],
+      haystack_session_ids: ["s1"], session_id: "s1",
+    }],
+    summary: { evidence_summary: { withGold: 1, evAny: 1 }, sampling: { set_sha256: "a".repeat(64) } },
+  };
+  const lmeRedacted = redactRowsForHoldout(lmeReport);
+  const lmeJson = JSON.stringify(lmeRedacted);
+  for (const leak of ["q1", "multi-session", "answer_session_ids", "haystack_", "longmemeval:s1"]) {
+    assert.equal(lmeJson.includes(leak), false, `holdout leak: ${leak}`);
+  }
+  assert.equal(lmeRedacted.summary.evidence_summary.evAny, 1, "aggregate evidence stays");
+  assert.equal(lmeRedacted.summary.sampling.set_sha256, "a".repeat(64), "the set hash stays");
+  ok("holdout redaction drops LongMemEval row identity keys, keeps aggregates");
 
   assert.equal(pct(1, 4), 0.25);
   assert.equal(pct(0, 0), 0);
