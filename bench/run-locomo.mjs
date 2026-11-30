@@ -20,7 +20,7 @@ import os from "node:os";
 import path from "node:path";
 import { spawn } from "node:child_process";
 import {
-  BENCH_ROOT, argValue, hasFlag, loadJson, writeJson,
+  BENCH_ROOT, argValue, hasFlag, loadJson, writeJson, parseIntArg,
   chunkSession, loCoMoHeader, loCoMoLine, mapPool, createOmClient,
   chatCompletion, LOCOMO_JUDGE_SYSTEM, judgePromptLoCoMo, parseScore,
   summarizeStages, aggregateAccuracy, groupAggregates, runMetadata,
@@ -69,6 +69,12 @@ if (hasFlag(argv, "help")) {
   process.exit(0);
 }
 
+/** One line on stderr, exit 1 — a bad flag must never reach a request body. */
+function die(message) {
+  process.stderr.write(message + "\n");
+  process.exit(1);
+}
+
 const SYSTEMS_ARG = argValue(argv, "systems", "om");
 const SYSTEMS = SYSTEMS_ARG === "both" ? ["ov", "om"] : SYSTEMS_ARG.split(",").map((s) => s.trim()).filter(Boolean);
 const KNOWN_SYSTEMS = new Set(["ov", "om", "m0"]);
@@ -86,13 +92,31 @@ if (!["dev", "holdout"].includes(SPLIT)) throw new Error(`--split must be dev or
 if (SPLIT === "holdout" && DATA_ARG === null) throw new Error("--split holdout requires --data <path>");
 const HOLDOUT_PATH = SPLIT === "holdout" ? assertPrivateHoldoutPath(DATA) : null;
 
-const LIMIT = Number(argValue(argv, "limit", "0")) || Infinity;
+// Integer flags go through the harness parser: `NaN` must never become a request
+// body, and `--limit 0` still means "no cap".
+let LIMIT = Infinity;
+let CONC = 8;
+try {
+  const limit = parseIntArg(argv, "limit", 0, { min: 0 });
+  LIMIT = limit === 0 ? Infinity : limit;
+  CONC = parseIntArg(argv, "concurrency", 8, { min: 1 });
+} catch (e) {
+  die(String(e?.message ?? e));
+}
 const TAG = argValue(argv, "tag", "run");
-const CONC = Number(argValue(argv, "concurrency", "8"));
 const DEEP = hasFlag(argv, "deep");
 const JSON_OUT = argValue(argv, "json", null);
 const RETRY_FILE = argValue(argv, "retry", null);
 const REUSE_INGEST = hasFlag(argv, "reuse-ingest");
+
+// --retry <result.json>: re-run only the rows that failed last time (rate limits,
+// server restarts), then merge them back in. Errors are environmental, not memory
+// behaviour, so they must not be counted as wrong answers. Read it here, before any
+// network call, and say what is wrong when the file is a redacted holdout or a summary.
+const prev = RETRY_FILE ? loadJson(RETRY_FILE) : null;
+if (prev && !Array.isArray(prev.rows)) {
+  die(`--retry ${RETRY_FILE}: no rows array (a redacted holdout or summary cannot be retried)`);
+}
 
 // Retrieval settings, pinned so a report names them (Phase 0 baseline values).
 const K = 5;
@@ -312,11 +336,6 @@ const report = {
   errors: 0,
   startedAt: new Date().toISOString(),
 };
-
-// --retry <result.json>: re-run only the rows that failed last time (rate limits,
-// server restarts), then merge them back in. Errors are environmental, not memory
-// behaviour, so they must not be counted as wrong answers.
-const prev = RETRY_FILE ? loadJson(RETRY_FILE) : null;
 
 // Dev keeps its rows in `<sys>-<tag>.json`; they are written after the run so each
 // artifact carries the same metadata block as the summary.

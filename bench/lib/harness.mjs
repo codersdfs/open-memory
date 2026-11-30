@@ -159,7 +159,15 @@ function parseMaybe(text) {
   try { return text ? JSON.parse(text) : null; } catch { return null; }
 }
 
-/** JSON over HTTP with bounded retries; a 4xx is final, only 5xx/transport retries. */
+/**
+ * A 4xx is the caller's answer, except 408 and 429: those are the server asking us to
+ * come back later, so they retry like a 5xx instead of surfacing as a dead request.
+ */
+export function isFinalHttpStatus(status) {
+  return status >= 400 && status < 500 && status !== 408 && status !== 429;
+}
+
+/** JSON over HTTP with bounded retries; only a non-408/429 4xx is final. */
 export async function fetchJson(url, init = {}, { timeoutMs = 120_000, tries = 6, label = "http" } = {}) {
   let lastErr;
   for (let attempt = 0; attempt < tries; attempt++) {
@@ -171,8 +179,9 @@ export async function fetchJson(url, init = {}, { timeoutMs = 120_000, tries = 6
         err.status = r.status;
         err.body = text;
         // A caller error is the answer, not a transient failure. Retrying it just
-        // multiplies the wait and hides the status from the caller.
-        if (r.status >= 400 && r.status < 500) throw Object.assign(err, { final: true });
+        // multiplies the wait and hides the status from the caller. A 429 (or 408) is
+        // the opposite case: it is a rate/readiness refusal and must be retried.
+        if (isFinalHttpStatus(r.status)) throw Object.assign(err, { final: true });
         throw err;
       }
       return JSON.parse(text);
@@ -188,7 +197,8 @@ export async function fetchJson(url, init = {}, { timeoutMs = 120_000, tries = 6
 
 /**
  * The daemon client: every route demands the principal token, and no method prints
- * one. `health` is a GET (retried freely); `save`/`search` retry transport/5xx only.
+ * one. `health` is a GET (retried freely); `save`/`search` retry transport/5xx and
+ * 408/429, and treat any other 4xx as the answer.
  */
 export function createOmClient({ baseUrl, home = null, token = null } = {}) {
   const base = String(baseUrl ?? "").replace(/\/+$/, "");
@@ -437,19 +447,25 @@ export function assertPrivateHoldoutPath(dataPath) {
 const REDACT_KEYS = new Set([
   "rows", "question", "questions_text", "answer", "answers", "golds", "evidence",
   "missed_ids", "prompt", "block_scores", "uris", "text", "snippet", "snippets",
+  // A released holdout artifact is aggregate scores and hashes. Per-sample accuracy,
+  // the ingest log and every sample id name the rows behind the number.
+  "accuracy_by_sample", "ingest", "sample", "sample_id", "sampleId",
 ]);
 
 /** Holdout output: aggregates and hashes only — no row, no question, no answer. */
 export function redactRowsForHoldout(report) {
   const clone = JSON.parse(JSON.stringify(report));
-  const walk = (node) => {
-    if (Array.isArray(node)) return node.forEach(walk);
+  const walk = (node, parentKey = null) => {
+    if (Array.isArray(node)) return node.forEach((n) => walk(n, parentKey));
     if (!node || typeof node !== "object") return;
     for (const key of Object.keys(node)) {
-      if (REDACT_KEYS.has(key)) {
+      // A stage-order violation row is a funnel diagnostic, not a result row: it stays
+      // (its sample id does not), because "which step went backwards" is the number.
+      const keep = key === "rows" && parentKey === "stageOrderViolations";
+      if (REDACT_KEYS.has(key) && !keep) {
         delete node[key];
       } else {
-        walk(node[key]);
+        walk(node[key], key);
       }
     }
   };

@@ -8,7 +8,10 @@
  * the memory system from the LLM entirely, so ranking changes can be measured offline.
  *
  *   node bench/evhit.mjs --tag tree --conc 2
- *   node bench/evhit.mjs --data ../private/holdout.json --sample conv-26 --keep-db
+ *   node bench/evhit.mjs --split holdout --data D:/private/holdout.json --keep-db
+ *
+ * A dev run refuses a --data path outside the repository; holdout data must live
+ * outside it and produces a redacted artifact (aggregates only, no rows or sample ids).
  *
  * Output: results/evhit-<tag>.json + a per-category table on stderr.
  */
@@ -19,7 +22,7 @@ import { spawn } from "node:child_process";
 import {
   BENCH_ROOT, REPO_ROOT, argValue, hasFlag, loadJson, mapPool, writeJson,
   chunkSession, loCoMoHeader, loCoMoLine, createOmClient,
-  summarizeStages, runMetadata,
+  summarizeStages, runMetadata, assertPrivateHoldoutPath, redactRowsForHoldout,
 } from "./lib/harness.mjs";
 
 const RESULTS = path.join(BENCH_ROOT, "results");
@@ -28,9 +31,31 @@ const PORT = Number(process.env.EVHIT_PORT ?? 7433);
 const BASE = `http://127.0.0.1:${PORT}`;
 
 const argv = process.argv.slice(2);
+
+/** One line on stderr, exit 1. */
+function die(message) {
+  process.stderr.write(message + "\n");
+  process.exit(1);
+}
+
+/** `assertPrivateHoldoutPath` the other way round: true when the path is outside the repo. */
+function isOutsideRepo(dataPath) {
+  try { assertPrivateHoldoutPath(dataPath); return true; } catch { return false; }
+}
+
 const TAG = argValue(argv, "tag", "tree");
+const SPLIT = argValue(argv, "split", "dev");
+if (!["dev", "holdout"].includes(SPLIT)) die(`--split must be dev or holdout, got "${SPLIT}"`);
 const SAMPLE = argValue(argv, "sample", "conv-26");
-const DATA = argValue(argv, "data", DEFAULT_DATA);
+const DATA_ARG = argValue(argv, "data", null);
+const DATA = DATA_ARG ?? DEFAULT_DATA;
+if (SPLIT === "holdout") {
+  if (DATA_ARG === null) die("--split holdout requires --data <path>");
+  // Exits 1 when the holdout data sits inside the repository.
+  try { assertPrivateHoldoutPath(DATA); } catch (e) { die(String(e?.message ?? e)); }
+} else if (isOutsideRepo(DATA)) {
+  die(`refusing a private --data path in dev (${DATA}): pass --split holdout so the artifact is redacted`);
+}
 const K = Number(argValue(argv, "k", "5"));
 const BUDGET = Number(argValue(argv, "budget", "800"));
 const THRESHOLD = Number(argValue(argv, "threshold", "0.35"));
@@ -186,18 +211,21 @@ const metadata = runMetadata({
   datasetPath: DATA,
   samples: 1,
   questions: qas.length,
-  split: "dev",
+  split: SPLIT,
   settings: { k: K, budgetTokens: BUDGET, threshold: THRESHOLD, chunkChars: CHUNK_CHARS },
   health,
   startedAt: STARTED_AT,
 });
-const out = { tag: TAG, sample: SAMPLE, data: path.basename(DATA), k: K, budget: BUDGET, threshold: THRESHOLD, chunkChars: CHUNK_CHARS,
+const out = { tag: TAG, sample: SAMPLE, k: K, budget: BUDGET, threshold: THRESHOLD, chunkChars: CHUNK_CHARS,
+  // A holdout artifact must not name the private dataset, its basename or a local db path.
+  ...(SPLIT === "dev" ? { data: path.basename(DATA) } : {}),
   metadata,
   stages,
   health, ingest: { sessions: sessions.length, stored: ok, refused, sec: ingestSec },
   summary: { byCategory: byCat, all: tot, stages }, rows, startedAt: STARTED_AT,
-  db: KEEP ? dbFile : undefined };
-writeJson(path.join(RESULTS, `evhit-${TAG}.json`), out);
+  ...(SPLIT === "dev" && KEEP ? { db: dbFile } : {}) };
+const artifact = SPLIT === "holdout" ? redactRowsForHoldout(out) : out;
+writeJson(path.join(RESULTS, `evhit-${TAG}.json`), artifact);
 console.error(`[evhit] → results/evhit-${TAG}.json`);
 
 srv.child.kill();

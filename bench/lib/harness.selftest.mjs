@@ -14,7 +14,7 @@ import {
   BENCH_ROOT, REPO_ROOT, chunkSession, loCoMoHeader, loCoMoLine,
   summarizeStages, aggregateAccuracy, groupAggregates, parseScore,
   assertPrivateHoldoutPath, redactRowsForHoldout, sha256File, writeJson, loadJson,
-  argValue, hasFlag, parseIntArg, pct,
+  argValue, hasFlag, parseIntArg, pct, isFinalHttpStatus,
 } from "./harness.mjs";
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "harness-selftest-"));
@@ -165,6 +165,47 @@ try {
   assert.equal(pct(1, 4), 0.25);
   assert.equal(pct(0, 0), 0);
   ok("pct is zero-safe");
+
+  // ---------- 429 / 408 retry classification ----------
+  assert.equal(isFinalHttpStatus(429), false, "429 is a rate refusal, not the answer");
+  assert.equal(isFinalHttpStatus(408), false, "408 is a timeout refusal, not the answer");
+  assert.equal(isFinalHttpStatus(400), true);
+  assert.equal(isFinalHttpStatus(401), true);
+  assert.equal(isFinalHttpStatus(404), true);
+  assert.equal(isFinalHttpStatus(503), false);
+  assert.equal(isFinalHttpStatus(200), false);
+  ok("only a non-408/429 4xx is final, so 429/408 retry");
+
+  // ---------- holdout: no per-sample leak ----------
+  const holdoutReport = {
+    tag: "t",
+    split: "holdout",
+    sample: "conv-26",
+    systems: {
+      om: {
+        ingest: [{ sampleId: "conv-26", sec: 1 }],
+        accuracy: 0.5,
+        accuracy_by_category: { "1": { n: 2, accuracy: 0.5 } },
+        accuracy_by_sample: { "conv-26": { n: 2, accuracy: 0.5 } },
+        stages: {
+          stageOrderViolations: {
+            count: 1,
+            rows: [{ index: 3, sample_id: "conv-26", from: "candidates", to: "relevant" }],
+          },
+        },
+      },
+    },
+  };
+  const holdout = redactRowsForHoldout(holdoutReport);
+  const holdoutJson = JSON.stringify(holdout);
+  assert.equal(holdoutJson.includes("conv-26"), false, "no sample id may survive redaction");
+  assert.equal(holdoutJson.includes("accuracy_by_sample"), false, "per-sample accuracy must go");
+  assert.equal(holdoutJson.includes("ingest"), false, "the ingest log must go");
+  assert.equal(holdout.systems.om.accuracy_by_category["1"].accuracy, 0.5, "category aggregates stay");
+  assert.equal(holdout.systems.om.stages.stageOrderViolations.count, 1, "the stage funnel stays");
+  assert.equal(holdout.systems.om.stages.stageOrderViolations.rows.length, 1, "the violation record stays");
+  assert.equal("sample_id" in holdout.systems.om.stages.stageOrderViolations.rows[0], false, "but not its sample id");
+  ok("holdout redaction drops per-sample accuracy, ingest and every sample id");
 } finally {
   fs.rmSync(tmp, { recursive: true, force: true });
 }
