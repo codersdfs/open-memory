@@ -33,6 +33,18 @@ function injectCommand(hook: "session-start" | "prompt-submit" | "stop"): string
   return `"${node}" "${cli}" inject --mode ${hook} 2>/dev/null || exit 0`;
 }
 
+/**
+ * A hook entry this adapter wrote. The command carries `inject --mode` — the flag is
+ * the stable identity, because the CLI part is whichever install the user has: a
+ * global `ai-memory` names the package, a checkout names `.../dist/src/cli/index.js`.
+ * Matching on "ai-memory" only (as status and unlink once did) made every
+ * checkout-written hook invisible to the doctor and unremovable by unlink.
+ */
+function isAiMemoryHook(entry: unknown): boolean {
+  const s = JSON.stringify(entry);
+  return s.includes("ai-memory") || s.includes("inject --mode");
+}
+
 function mergeHookSettings(settings: Record<string, unknown>): { changed: boolean } {
   const hooks = getObject(settings, "hooks");
   let changed = false;
@@ -112,7 +124,7 @@ export class ClaudeAdapter implements Adapter {
       if (hooks) {
         for (const event of Object.keys(hooks)) {
           const list = Array.isArray(hooks[event]) ? hooks[event]! : [];
-          const kept = list.filter((entry) => !JSON.stringify(entry).includes("ai-memory"));
+          const kept = list.filter((entry) => !isAiMemoryHook(entry));
           if (kept.length !== list.length) removed += list.length - kept.length;
           if (kept.length === 0) delete hooks[event];
           else hooks[event] = kept;
@@ -130,7 +142,8 @@ export class ClaudeAdapter implements Adapter {
     const servers = cfg?.mcpServers as Record<string, unknown> | undefined;
     const hasMcp = Boolean(servers && MCP_NAME in servers);
     const settings = readJsonIfExists(settingsPath());
-    const hasHooks = JSON.stringify(settings?.hooks ?? {}).includes("ai-memory");
+    const hasHooks = JSON.stringify(settings?.hooks ?? {}).includes("inject --mode")
+      || JSON.stringify(settings?.hooks ?? {}).includes("ai-memory");
     return {
       linked: hasMcp,
       detail: `mcp=${hasMcp ? "yes" : "no"} hooks=${hasHooks ? "yes" : "no"} (${claudeJsonPath()})`

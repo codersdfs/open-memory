@@ -194,8 +194,8 @@ const table = (label, c, avgMs = null) =>
   console.error(` ${label}  | ${String(c.n).padStart(3)} | ${pctS(c.evAll, c.n).padStart(5)} | ${pctS(c.evAny, c.n).padStart(5)} | ${pctS(c.evParts, c.evTotal).padStart(7)} | ${pctS(c.str, c.n).padStart(7)} | ${(c.blocks / Math.max(1, c.n)).toFixed(2)}${avgMs === null ? "" : ` | ${Math.round(avgMs)}ms`}`);
 console.error("\ncat |   n | evALL | evANY | ev-part | str-hit | avg blocks");
 for (const k of Object.keys(byCat).sort()) table(` ${k}`, byCat[k]);
-const tot = { n: rows.length, evAll: 0, evAny: 0, p: 0, t: 0, str: 0, blocks: 0, ms: 0 };
-for (const r of rows) { tot.evAll += r.ev_all ? 1 : 0; tot.evAny += r.ev_any ? 1 : 0; tot.p += r.ev_hit; tot.t += r.ev_total; tot.str += r.string_hit ? 1 : 0; tot.blocks += r.blocks; tot.ms += r.ms; }
+const tot = { n: rows.length, evAll: 0, evAny: 0, evParts: 0, evTotal: 0, str: 0, blocks: 0, ms: 0 };
+for (const r of rows) { tot.evAll += r.ev_all ? 1 : 0; tot.evAny += r.ev_any ? 1 : 0; tot.evParts += r.ev_hit; tot.evTotal += r.ev_total; tot.str += r.string_hit ? 1 : 0; tot.blocks += r.blocks; tot.ms += r.ms; }
 table("ALL", tot, tot.ms / Math.max(1, tot.n));
 
 const stages = summarizeStages(rows);

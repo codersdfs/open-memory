@@ -114,6 +114,27 @@ describe("claude adapter", () => {
     expect(JSON.stringify(s2.hooks)).not.toContain("ai-memory");
   });
 
+  it("recognizes and removes hooks whose command names the checkout CLI, not the package", async () => {
+    // A checkout install writes `node .../dist/src/cli/index.js inject --mode ...` —
+    // no "ai-memory" substring anywhere. status has to report it and unlink has to
+    // remove it; both once matched on "ai-memory" only, so checkout-written hooks
+    // were invisible to the doctor and unremovable.
+    const settings = path.join(home, ".claude", "settings.json");
+    mkdirSync(path.dirname(settings), { recursive: true });
+    writeFileSync(settings, JSON.stringify({
+      hooks: { SessionStart: [{ hooks: [{ type: "command", command: '"node" "C:/memory/dist/src/cli/index.js" inject --mode session-start 2>/dev/null || exit 0' }] }] }
+    }, null, 2));
+
+    const adapter = new ClaudeAdapter();
+    const status = await adapter.status();
+    expect(status.detail).toContain("hooks=yes");
+
+    await adapter.unlink({ write: true });
+    const s = JSON.parse(readFileSync(settings, "utf8"));
+    expect(JSON.stringify(s.hooks)).not.toContain("inject --mode");
+    expect(JSON.stringify(s.hooks)).not.toContain("session-start");
+  });
+
   it("writes nothing without --write", async () => {
     const adapter = new ClaudeAdapter();
     const actions = await adapter.link({ write: false });

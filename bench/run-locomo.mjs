@@ -452,6 +452,7 @@ for (const sys of SYSTEMS) {
   report.systems[sys] = {
     ingest,
     questions: agg.n,
+    answered: agg.answered,
     errors: agg.errors,
     accuracy: agg.accuracy,
     accuracy_by_category: accByCategory,
@@ -471,9 +472,9 @@ for (const sys of SYSTEMS) {
   if (SPLIT === "dev") {
     const outFile = path.join(RESULTS, `${sys}-${TAG}.json`);
     artifacts.push({ outFile, rows });
-    console.error(`[${sys}] accuracy ${(report.systems[sys].accuracy * 100).toFixed(1)}% → ${outFile}`);
+    console.error(`[${sys}] accuracy ${(report.systems[sys].accuracy * 100).toFixed(1)}% over ${agg.answered} answered row(s), ${agg.errors} error(s) → ${outFile}`);
   } else {
-    console.error(`[${sys}] accuracy ${(report.systems[sys].accuracy * 100).toFixed(1)}% (holdout: no rows written)`);
+    console.error(`[${sys}] accuracy ${(report.systems[sys].accuracy * 100).toFixed(1)}% over ${agg.answered} answered row(s), ${agg.errors} error(s) (holdout: no rows written)`);
   }
 }
 
@@ -510,6 +511,7 @@ const printout = {
     by_category: v.accuracy_by_category,
     by_sample: v.accuracy_by_sample,
     questions: v.questions,
+    answered: v.answered,
     errors: v.errors,
     stages: v.stages,
     avg_retrieved_chars: v.avg_retrieved_chars,

@@ -6,10 +6,33 @@ rejected by npm as too similar to the existing `openmemory`); the command stays 
 Prereleases (`-beta.N`) may still move the HTTP, MCP, and console UI surfaces between builds. The
 on-disk format is the part that does not.
 
-## Unreleased
+## 0.4.0-beta.5 — 2026-12-11
 
 ### Added
 
+- **Opt-in deep recall** ([ADR-0054](docs/adr/0054-deep-recall.md)): a bounded two-hop
+  retrieval path behind `SearchOptions.deep`. The deterministic search always runs first and
+  is the answer whenever the model path fails; two model calls (planner, optional selector)
+  and at most two extra retriever searches are hard-capped, and the second hop asks for the
+  bridge terms the first hop's text holds and the question did not. It points at the
+  caller's own OpenAI-compatible server (`DEEP_RECALL_BASE_URL` / `_MODEL`, no default and no
+  key required), keeps candidate text as data (URL and control characters stripped, JSON
+  arrays, parse-only output), and reports named fallbacks (`no-endpoint`, `planner-failed`,
+  `token-budget`…) plus `calls`/`searches`/`tokens`/`ms` in `result.deep`. Off by default:
+  the setting is not wired to HTTP, MCP or the CLI yet, and the A/B evidence is still
+  pending, so this release adds the class, not a route.
+- **`ai-memory run -- <agent command>`** — capture a turn without a tool call. The wrapper
+  starts the agent with the terminal it would have had, forwards its output unchanged, keeps
+  the newest 200,000 characters, strips terminal escape codes, and hands the text to the
+  extractor when the process exits. The child's exit code is what the command returns; a
+  failed capture is a stderr note. On Windows a `.cmd` shim runs through `cmd.exe` with its
+  arguments quoted, because Node 24 refuses to spawn one directly and `shell: true` loses
+  the quotes. Six tests run real child processes (`tests/run.test.ts`).
+- **A second benchmark ruler** ([ADR-0055](docs/adr/0055-eval-protocol.md)):
+  `bench/run-longmemeval.mjs` runs LongMemEval-100 — long-horizon questions, including
+  abstention — against a pinned reader and judge, with `--verify` for the dataset hash,
+  `--retrieval-only`, and a harness selftest. Private data now goes behind `--split holdout`
+  so a public run cannot read it by accident.
 - **Explicit usefulness** ([ADR-0052](docs/adr/0052-feedback-query-facets-merge-audit.md)): a
   `memory_feedback` table and one vote per call — `POST /memories/:id/feedback`, CLI
   `ai-memory feedback <id> --useful|--unhelpful`, MCP `memory_feedback`. `useful` raises strength
@@ -31,13 +54,31 @@ on-disk format is the part that does not.
 
 ### Fixed
 
+- An advertised MCP tool without an HTTP mapping failed with `unknown tool` while the daemon
+  was up, because the proxy's switch had no case for it. The proxy now answers `null` for
+  those tools and the call runs in-process, on the db path the daemon reported in `/health`
+  — not on whatever the client's own environment resolves, which can be a different file.
+- A hook written by Claude Code from a source checkout was invisible to `agent status` and
+  unremovable by `agent unlink`: both looked for the string `ai-memory`, and a checkout's
+  hook names `.../dist/src/cli/index.js` instead. The hook is now identified by its stable
+  part, `inject --mode`.
+- `bench/run-longmemeval.mjs` now fails when ingest stores nothing, instead of scoring an
+  empty store.
 - Question words (`how`, `what`, `when`, `which`, `who`, `does`, `can`… and pronouns/possessives)
   are stopwords for the index and the query alike. They used to sit in `coverage`/BM25's
   denominator, so "how long are staging logs retained" scored a row holding the three evidence
   words at 0.6 against a 0.75 floor and returned nothing.
+- A row sharing only a function word with the query is no longer a candidate
+  ([ADR-0056](docs/adr/0056-word-evidence-in-the-candidate-filter.md)). The candidate filter
+  read `bm25 > 0`, and BM25 tokenizes the raw text, so `the`/`is`/`when` counted as evidence:
+  on a 14-row store "when does the billing deploy run?" returned four rows with no shared
+  content word at 0.62–0.76, past the 0.25 hook floor and the 0.35 agent floor.
 
 ### Changed
 
+- The `nim` default model is `nvidia/nemotron-3.5-embed-1b` (2048d). `nemotron-3-embed-1b`
+  reached end of life on 2026-11-23 and answers `HTTP 410`, so the old default configured a
+  provider that could not embed. Existing stores need `ai-memory reembed` after the switch.
 - Maintenance promotes rules as part of its pass (`apply: true`) and reports them alongside
   archived/pruned counts (`last_maintenance_result` is now `"N archived, N pruned, N promoted"`).
 

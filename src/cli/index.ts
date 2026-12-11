@@ -21,6 +21,7 @@ import type { SyncKnowledgeReport } from "../core/knowledge/sync.js";
 import type { CodebaseSearchResult, CodebaseSymbolDetail, CodebaseSyncReport } from "../core/codebase/types.js";
 import { isKind, KINDS, stripEmbedding } from "../core/types.js";
 import { renderEmptySearch } from "../core/retrieval/explain.js";
+import { runWrapped } from "./run.js";
 import { CurationRejected, renderVerdict } from "../core/write/curation.js";
 
 /**
@@ -65,6 +66,8 @@ Memory
                          --useful | --unhelpful (the only explicit value signal;
                          retrieval counts stay a weak prior)
   extract <text>         pull candidate memories out of free text and save them
+  run -- <command>       start an agent and capture the turn when it exits (no tool call):
+                         ai-memory run -- claude -p "fix the build"  (exit code is the agent's)
   drops                  why writes got refused: the curation drop ledger (ADR-0040)
                          --text "<the note>" narrows to one note (with repeat count);
                          --junk <class> --limit N --json
@@ -945,6 +948,46 @@ async function cmdExtract(r: Runner, ctx: Ctx, a: ReturnType<typeof parseArgs>):
 }
 
 /**
+ * `ai-memory run -- <agent command>` — the wrapper that captures without a tool call.
+ *
+ * The child is spawned with the terminal it would have had; on exit the turn text is
+ * handed to the extractor. The command's own exit code is the command's: a capture that
+ * fails is a stderr note, because the agent already did its work and this must not
+ * rewrite its outcome.
+ */
+async function cmdRun(r: Runner, ctx: Ctx, a: ReturnType<typeof parseArgs>): Promise<number> {
+  const [command, ...args] = a.positionals;
+  if (!command) {
+    ctx.err("run: no command\n  usage: ai-memory run -- <agent command> [args...]");
+    return 2;
+  }
+  const agent = flagString(a, "agent");
+  const namespace =
+    flagString(a, "namespace") ?? resolveWriteKey({ agent, scope: flagString(a, "scope") as MemoryScope | undefined });
+  // One probe per run, not per turn: the answer cannot change while the agent runs.
+  const daemon = await r.useDaemon();
+  const extract = async (text: string) => {
+    if (daemon) {
+      const res = await r.client().post<{ extracted?: number; rejected?: number }>("/extract", { text, namespace });
+      if (!res.ok) throw new Error(res.error);
+      return { stored: res.data.extracted ?? 0, rejected: res.data.rejected ?? 0 };
+    }
+    const svc = await r.service();
+    const { memories, rejected } = await svc.extractAndSave(text, namespace);
+    return { stored: memories.length, rejected };
+  };
+  const result = await runWrapped({ command, args, extract });
+  if (ctx.json) ctx.out(JSON.stringify(result, null, 2));
+  else if (result.stored > 0 || result.rejected > 0) {
+    ctx.err(
+      `[ai-memory] captured ${result.stored} memories` +
+        `${result.rejected ? `, rejected ${result.rejected}` : ""} from ${result.chars} chars`
+    );
+  }
+  return result.code;
+}
+
+/**
  * `ai-memory drops` — the write-time filter's side of the ledger (ADR-0040
  * observability amendment). Answers the question a refused save cannot: the 422 told
  * you WHY this note was not stored, and by the next run that response is gone. With
@@ -1627,6 +1670,8 @@ export async function main(argv: string[] = process.argv.slice(2)): Promise<numb
         return await cmdFeedback(runner, ctx, a);
       case "extract":
         return await cmdExtract(runner, ctx, a);
+      case "run":
+        return await cmdRun(runner, ctx, a);
       case "drops":
       case "dropped":
         return await cmdDrops(runner, ctx, a);

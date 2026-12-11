@@ -5,7 +5,7 @@
 ![the console: a query, the floor preset that made seven hits appear, the token budget,
 and the score decomposition behind every hit](docs/images/console-recall-dark.png)
 
-> **Status: `0.4.0-beta.4`** — pre-release. The storage format is settled; the HTTP, MCP, and console UI
+> **Status: `0.4.0-beta.5`** — pre-release. The storage format is settled; the HTTP, MCP, and console UI
 > surfaces can still move between prereleases.
 
 Agent memory is usually a vector database you babysit or a cloud you don't trust with your history.
@@ -281,7 +281,7 @@ Two defaults, on purpose:
 
 | Caller | Floor | Why |
 |---|---|---|
-| HTTP / UI (this server) | **0.72** | The ADR-0002 value, unchanged. Cleared by BM25/vector relevance, or by the total for a fresh, important, partially-matching memory. Zero shared terms never qualifies, so context pollution stays out. |
+| HTTP / UI (this server) | **0.72** | The ADR-0002 value, unchanged. Cleared by word or vector relevance, by the total for a fresh, important, partially-matching memory, by a pinned row, or by the partition's single best vector hit. A row must hold one of the query's *content* words to be a candidate at all — a shared "the" is not evidence ([ADR-0056](docs/adr/0056-word-evidence-in-the-candidate-filter.md)). |
 | pi `memory_search` (auto-memory extension) | **0.35** English / **0.2** Chinese | Measured against this corpus, 0.72 discarded real memories: an exact hit scores ~0.96, a reworded one ~0.33. The Chinese floor started below the English one because a Chinese query scored structurally low; since [ADR-0027](docs/adr/0027-cjk-relevance-by-coverage.md) it does not, and the two floors are kept apart only until the corpus has enough real Chinese memories to test the pair. |
 
 This is a deliberate divergence, not drift. The agent is answering questions it was asked; the UI is you deciding what to inject into a prompt. Revisit when the corpus has enough real memories to judge `0.35` on its own.
@@ -329,7 +329,7 @@ See [ADR-0011](docs/adr/0011-write-time-reconcile-schema-free-facets.md).
 
 ## Smart Search details
 
-- **Stage 1**: candidates are the union of `vectorSearch` over the namespace partition (over-fetch `max(20, k*4)`) and `lexicalCandidates` from the term index — so a row whose exact words match competes even when the embedder ranks it outside the vector window. Score is `0.6*BM25 + 0.25*recency + 0.15*strength` (plus vector when a real embedder is configured), BM25 uses real `df`/`avgLen` over the candidate set, then the relevance gate and `score >= threshold` filter (allows empty → prevents context pollution). A row found only by words enters at `vectorScore = 0` and still has to clear both gates.
+- **Stage 1**: candidates are the union of `vectorSearch` over the namespace partition (over-fetch `max(20, k*4)`) and `lexicalCandidates` from the term index — so a row whose exact words match competes even when the embedder ranks it outside the vector window. Score is `0.6*BM25 + 0.25*recency + 0.15*strength` (plus vector when a real embedder is configured), BM25 uses real `df`/`avgLen` over the candidate set, then the relevance gate and `score >= threshold` filter (allows empty → prevents context pollution). A row found only by words enters at `vectorScore = 0` and still has to clear both gates; it must also hold at least one query word that is not a function word, or lead the partition as its best vector hit ([ADR-0056](docs/adr/0056-word-evidence-in-the-candidate-filter.md)).
 - **Stage 2**: MMR `lambda=0.6` diversify, sort, then `budgetEnforce` — skips rows that do not fit (it no longer stops at the first big one), then fills what is left by projecting one block to its most query-relevant lines *only when no later block would have fit whole* (the projection can never eat room a whole row needed). Rows that still do not fit become the extractive overflow summary. The result is then capped at `k`; `truncated` reports either cap. `MEMORY_ASSEMBLE=off` returns whole rows only ([ADR-0014](docs/adr/0014-project-into-leftover-budget.md)). A hit that replaced something carries one extra line — `前身(YYYY-MM-DD): ≤80 chars of the predecessor` — inside whatever budget is still unspent, and skipped when the row already carries that predecessor inline as `(previously: …)`: one copy of a retired claim per answer, never two. Never a pool row, never a `k` slot, the full chain only behind the explicit `?drill=1` / `--history` walk ([ADR-0045](docs/adr/0045-write-history-and-two-clocks.md); adding reachable rows to the pool is the ADR-0028 PRF trade that cost evidence-any 76% → 72%).
 - **Tokens**: heuristic `cjkChars + latinChars/4` (CJK counts one token per character — `len/4` under-counted Chinese by 2-3x and budgets overflowed silently); swap to `js-tiktoken` by installing it (auto-detected).
 
@@ -343,7 +343,7 @@ Two real providers ship with it (ADR-0004), both over the same OpenAI-compatible
 
 ```bash
 EMBEDDING_PROVIDER=openai  OPENAI_API_KEY=sk-...            # text-embedding-3-small, 1536d
-EMBEDDING_PROVIDER=nim     NVIDIA_API_KEY=nvapi-...         # nvidia/nemotron-3-embed-1b, 2048d
+EMBEDDING_PROVIDER=nim     NVIDIA_API_KEY=nvapi-...         # nvidia/nemotron-3.5-embed-1b, 2048d
 EMBEDDING_DIM=1024                                          # for any other model
 ```
 
@@ -390,7 +390,7 @@ The vector weight follows the embedder: `0.6` when a real provider is configured
 
 ## Retrieval
 
-Score = `0.6*bm25 + 0.25*recency + 0.15*strength` (`vector` weight 0 by default — see below), plus `+0.3` for a pinned memory. Candidates come from **both** the vector top-`max(20, k*4)` and the term index (`memory_terms`, via `lexicalCandidates`): until v0.4 BM25 only re-ranked what the embedder had already chosen, so a row holding the query verbatim was invisible whenever its cosine fell outside the window — measured at 32.5% of known targets, which made recall@5 exactly P(target in the vector top-20) ([ADR-0012](docs/adr/0012-candidate-union-over-term-index.md)). Relevance gates first: a memory with no lexical overlap and no vector signal is not a match, it is just a recent important one, and recency+strength alone would clear the threshold on every row.
+Score = `0.6*bm25 + 0.25*recency + 0.15*strength` (`vector` weight 0 by default — see below), plus `+0.3` for a pinned memory. Candidates come from **both** the vector top-`max(20, k*4)` and the term index (`memory_terms`, via `lexicalCandidates`): until v0.4 BM25 only re-ranked what the embedder had already chosen, so a row holding the query verbatim was invisible whenever its cosine fell outside the window — measured at 32.5% of known targets, which made recall@5 exactly P(target in the vector top-20) ([ADR-0012](docs/adr/0012-candidate-union-over-term-index.md)). Relevance gates first: a memory with no word overlap and no vector signal is not a match, it is just a recent important one, and recency+strength alone would clear the threshold on every row. "Word overlap" counts content words only — `bm25Score` reads the raw text and counts `the`/`is`/`when`, so the candidate filter asks `coverage > 0` instead ([ADR-0056](docs/adr/0056-word-evidence-in-the-candidate-filter.md)).
 
 **`strength` vs `importance`.** `importance` is what the write-time judge thought (see "Smart write gate"). `strength` is what use has proven — it starts equal to `importance` and grows on retrieval. They are separate fields on purpose: if reinforcement wrote `importance`, then "the model thought this mattered" and "this keeps answering questions" would compete for one number and neither would be true. Ranking reads `strength`; the judge owns `importance`; decay prunes a row only when **both** are at or below the threshold (`importance <= x AND strength <= x`), so "this keeps answering questions" protects a row from a low write-time score ([ADR-0013](docs/adr/0013-honest-k-budget-and-decay.md)).
 

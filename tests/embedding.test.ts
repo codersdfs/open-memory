@@ -31,7 +31,7 @@ describe("embedding provider selection", () => {
   it("reads the documented NIM variables", () => {
     const p = createEmbeddingProvider(env({ EMBEDDING_PROVIDER: "nim", NVIDIA_API_KEY: "nvapi-x" }));
     expect(p.name).toBe("nim");
-    expect(p.dim).toBe(2048); // nemotron-3-embed-1b
+    expect(p.dim).toBe(2048); // nemotron-3.5-embed-1b
   });
 
   it("accepts the nvidia aliases and a NIM_DIM override", () => {

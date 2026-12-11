@@ -387,7 +387,7 @@ describe("embedding switch", () => {
       expect(res.status).toBe(200);
       const body = (await res.json()) as { needsRestart: boolean; target: { provider: string; dim: number; model: string | null } };
       expect(body.needsRestart).toBe(true);
-      expect(body.target).toEqual({ provider: "nim", dim: 2048, model: "nvidia/nemotron-3-embed-1b" });
+      expect(body.target).toEqual({ provider: "nim", dim: 2048, model: "nvidia/nemotron-3.5-embed-1b" });
 
       const info = await getInfo();
       expect(info.live.provider).toBe("hash");

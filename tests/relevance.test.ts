@@ -72,6 +72,22 @@ describe("relevance under hash embeddings", () => {
     expect(r.memories).toHaveLength(0);
   });
 
+  // The gate compares `bm25Score`, and BM25 tokenizes the raw text — function words
+  // included. Measured on a 14-row store: the hook floor (0.25) and the agent floor
+  // (0.35) each returned four rows that shared not one content word with the query,
+  // at 0.62-0.76, because they held "the". Coverage was 0 for all of them, and it
+  // was only an extra way in. It is now a condition on the numeric ways in.
+  it("does not retrieve a row that shares only function words with the query", async () => {
+    const junk = await put("user asked what day the standup room is booked", 0.9);
+    const real = await put("billing deploys run on the second Tuesday with pnpm run deploy:billing", 0.9);
+    for (const threshold of [0.05, 0.2, 0.25, 0.35]) {
+      const r = await retriever.search({ query: "when does the billing deploy run?", namespace: NS, threshold });
+      const ids = r.memories.map((m) => m.id);
+      expect(ids, `function-word overlap must not clear ${threshold}`).not.toContain(junk.id);
+      expect(ids, "the real answer still comes back").toContain(real.id);
+    }
+  });
+
   it("excludes a zero-overlap memory entirely, not merely ranks it lower", async () => {
     const noise = await put("kubernetes ingress controller settings", 0.6);
     const hit = await put("user lives in Berlin", 0.6);

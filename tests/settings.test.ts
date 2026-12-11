@@ -144,7 +144,7 @@ describe("previewEmbedding", () => {
     expect(previewEmbedding({ EMBEDDING_PROVIDER: "nim", NIM_API_KEY: "nvapi-x" })).toEqual({
       ok: true,
       provider: "nim",
-      model: "nvidia/nemotron-3-embed-1b",
+      model: "nvidia/nemotron-3.5-embed-1b",
       dim: 2048,
     });
     expect(previewEmbedding({ EMBEDDING_PROVIDER: "nim", NIM_API_KEY: "k", NIM_DIM: "1024" })).toMatchObject({ dim: 1024 });

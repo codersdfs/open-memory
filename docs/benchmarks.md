@@ -73,6 +73,43 @@ Set the environment explicitly. The runner's own defaults (`OM_BASE`
 `omniroute`, `BENCH_MODEL` `vyceai/deepseek-v4.1`) are the local omniroute setup,
 not the pinned Phase 0 reader.
 
+### Errors are reported, not scored as wrong
+
+An errored row never reached the judge. The reader or the judge call failed (HTTP 402
+daily quota, 429, a restart) and there is no answer to score. Counting it as a wrong
+answer invents a product result: one run that hit the gateway's free-usage limit
+answered 63 of 1540 rows and reported **2.6%** accuracy, because 1477 transport errors
+sat in the denominator.
+
+The aggregate now keeps the two apart. `aggregateAccuracy` in `bench/lib/harness.mjs`
+returns:
+
+| field | meaning |
+| --- | --- |
+| `n` | rows in the run |
+| `answered` | rows with a score: `n - errors` |
+| `errors` | rows that failed before the judge |
+| `correct` | rows the judge scored 4 |
+| `accuracy` | `correct / answered` |
+
+`accuracy_by_category` and `accuracy_by_sample` use the same rule. The same run now
+reads `[om] accuracy 63.5% over 63 answered row(s), 1477 error(s)`, and `answered` is
+written into the summary JSON beside `errors`.
+
+Two rules follow from this:
+
+- **A run with errors is incomplete, not bad.** Report the error count with the
+  accuracy. Below a few percent errors the number still stands; a run where most rows
+  errored says nothing about retrieval.
+- **Rerun only the failures.** `--retry <result.json>` keeps the answered rows, reruns
+  the errored ones against the same store (`--reuse-ingest` skips a second ingest) and
+  merges both sets, so a quota reset costs the failed rows only.
+
+```bash
+node bench/run-locomo.mjs --all --tag full --reuse-ingest \
+  --retry bench/results/om-full.json
+```
+
 ## Evidence ruler — conv-26
 
 Model-free. One conversation is ingested, every question goes through the same

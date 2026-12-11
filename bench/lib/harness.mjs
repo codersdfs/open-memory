@@ -374,13 +374,17 @@ const num = (v) => (typeof v === "number" ? v : null);
 /** Accuracy / error / cost totals. Zero rows is 0, never NaN. */
 export function aggregateAccuracy(rows) {
   const n = rows.length;
-  const correct = rows.filter((r) => r.correct === true).length;
+  // An errored row (rate limit, restart) never reached the judge. It is unknown, not
+  // wrong, so accuracy is correct / answered and `errors` is reported on its own.
   const errors = rows.filter((r) => r.error).length;
+  const answered = n - errors;
+  const correct = rows.filter((r) => r.correct === true).length;
   return {
     n,
+    answered,
     correct,
     errors,
-    accuracy: n ? correct / n : 0,
+    accuracy: answered ? correct / answered : 0,
     avgRetrievalMs: meanOf(rows, (r) => num(r.retrieval_ms)),
     avgBlocks: meanOf(rows, (r) => num(r.retrieved_blocks)),
     avgSystemTokens: meanOf(rows, (r) => num(r.system_tokens)),

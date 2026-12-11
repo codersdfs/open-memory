@@ -108,16 +108,17 @@ try {
 
   // ---------- accuracy ----------
   const emptyAgg = aggregateAccuracy([]);
-  assert.deepEqual(emptyAgg, { n: 0, correct: 0, errors: 0, accuracy: 0, avgRetrievalMs: 0, avgBlocks: 0, avgSystemTokens: 0 });
+  assert.deepEqual(emptyAgg, { n: 0, answered: 0, correct: 0, errors: 0, accuracy: 0, avgRetrievalMs: 0, avgBlocks: 0, avgSystemTokens: 0 });
   for (const v of Object.values(emptyAgg)) assert.ok(Number.isFinite(v));
   const agg = aggregateAccuracy([
     { correct: true, retrieval_ms: 10, retrieved_blocks: 5, system_tokens: 100 },
     { correct: false, error: "boom", retrieval_ms: 30, retrieved_blocks: 3, system_tokens: null },
   ]);
   assert.equal(agg.n, 2);
+  assert.equal(agg.answered, 1, "an errored row is not an answered row");
   assert.equal(agg.correct, 1);
   assert.equal(agg.errors, 1);
-  assert.equal(agg.accuracy, 0.5);
+  assert.equal(agg.accuracy, 1, "accuracy divides by answered rows, so an error is unknown, not wrong");
   assert.equal(agg.avgRetrievalMs, 20);
   assert.equal(agg.avgSystemTokens, 100, "a null token count must not count as 0");
   assert.ok(Number.isFinite(agg.accuracy));
@@ -128,6 +129,8 @@ try {
   ], (r) => r.category);
   assert.equal(byCat["1"].accuracy, 0.5);
   assert.equal(byCat["2"].errors, 1);
+  assert.equal(byCat["2"].answered, 0);
+  assert.equal(byCat["2"].accuracy, 0, "no answered rows must not become NaN");
   ok("aggregateAccuracy handles zero rows, errors and nulls without NaN");
 
   // ---------- parseScore ----------

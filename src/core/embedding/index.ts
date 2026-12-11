@@ -7,7 +7,9 @@ import { ApiEmbeddingProvider } from "./openai.js";
  * the dimension for any other model.
  */
 const OPENAI_DEFAULTS = { baseUrl: "https://api.openai.com/v1", model: "text-embedding-3-small", dim: 1536 };
-const NIM_DEFAULTS = { baseUrl: "https://integrate.api.nvidia.com/v1", model: "nvidia/nemotron-3-embed-1b", dim: 2048 };
+// `nvidia/nemotron-3-embed-1b` was the default until NVIDIA retired it on
+// 2026-11-23 (every call now answers HTTP 410), so the default is its successor.
+const NIM_DEFAULTS = { baseUrl: "https://integrate.api.nvidia.com/v1", model: "nvidia/nemotron-3.5-embed-1b", dim: 2048 };
 
 /** Taken from the provider itself so the preset table cannot drift from what runs. */
 const HASH_DIM = new HashEmbeddingProvider().dim;

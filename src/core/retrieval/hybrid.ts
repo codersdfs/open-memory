@@ -496,9 +496,17 @@ export class HybridRetriever {
       if (best.vectorScore - spread.median >= this.semanticMargin) semanticTopId = best.memory.id;
     }
 
+    // Word evidence is `coverage > 0`, not `bm25 > 0` (ADR-0056). `bm25Score`
+    // tokenizes the raw text, so it counts "the"/"is"/"when"; a row that held only
+    // those was a candidate, and the total (recency + strength) then carried it past
+    // the loose floors. Measured on a 14-row store, "when does the billing deploy
+    // run?" returned four rows sharing no content word with it, at 0.62-0.76, for
+    // the 0.25 hook floor and the 0.35 agent floor. The fix belongs here, not in
+    // `passes`: this filter is what "is a match" means, and the vector, pin and
+    // semantic-top disjuncts below are the evidence a zero-word row can still have.
     const relevant = scored.filter(
       (s) =>
-        s.bm25Score > 0 ||
+        s.coverageScore > 0 ||
         s.vectorScore >= VECTOR_FLOOR ||
         s.memory.pin === 1 ||
         s.memory.id === semanticTopId
